@@ -17,7 +17,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -77,9 +76,15 @@ public class DownloadTaskServiceImpl implements DownloadTaskService {
         task.setFileName(source.getName());
         task.setStatus(FileTaskConstants.STATUS_PENDING);
         task.setCreatedTime(System.currentTimeMillis());
+        task.setOutputPath(zipPath(taskId, source.getName()));
         activeTasks.put(taskId, task);
         executeTask(taskId);
         return taskId;
+    }
+
+    /** zip 路径只有这一处拼装，清理任务与下载用的都是它。 */
+    private String zipPath(String taskId, String sourceName) {
+        return FilePathConstants.DOWNLOAD_TEMP_DIR + File.separator + taskId + "_" + sourceName + ZIP_EXTENSION;
     }
 
     private synchronized void moveToCache(String taskId, DownloadTask task) {
@@ -132,12 +137,10 @@ public class DownloadTaskServiceImpl implements DownloadTaskService {
             if (task == null) {
                 return;
             }
+            File zipFile = new File(task.getOutputPath());
             try {
-                File source = new File(task.getSourcePath());
                 task.setStatus(FileTaskConstants.STATUS_PROCESSING);
-                String zipPath = createZip(taskId, source);
-                File zipFile = new File(zipPath);
-                task.setOutputPath(zipPath);
+                createZip(zipFile, new File(task.getSourcePath()));
                 task.setFileSize(zipFile.length());
                 task.setStatus(FileTaskConstants.STATUS_COMPLETED);
                 task.setCompletedTime(System.currentTimeMillis());
@@ -145,6 +148,8 @@ public class DownloadTaskServiceImpl implements DownloadTaskService {
                 LOGGER.info("direction task completed: taskId={}, zipPath={}", taskId, zipFile.getAbsolutePath());
             } catch (Exception e) {
                 LOGGER.error("Failed to create zip for task {}", taskId, e);
+                // 半截 zip 已经归这个 FAILED 任务所有，要等缓存条目过期才回收，这里直接删掉释放空间
+                FileUtil.del(zipFile);
                 task.setStatus(FileTaskConstants.STATUS_FAILED);
                 task.setCompletedTime(System.currentTimeMillis());
                 moveToCache(taskId, task);
@@ -152,14 +157,11 @@ public class DownloadTaskServiceImpl implements DownloadTaskService {
         });
     }
 
-    private String createZip(String taskId, File sourceDir) throws IOException {
-        Files.createDirectories(Paths.get(FilePathConstants.DOWNLOAD_TEMP_DIR));
-        String zipFileName = taskId + "_" + sourceDir.getName() + ZIP_EXTENSION;
-        String zipPath = FilePathConstants.DOWNLOAD_TEMP_DIR + File.separator + zipFileName;
-        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipPath), StandardCharsets.UTF_8)) {
+    private void createZip(File zipFile, File sourceDir) throws IOException {
+        Files.createDirectories(zipFile.getParentFile().toPath());
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile), StandardCharsets.UTF_8)) {
             addToZip(sourceDir, sourceDir.getName(), zos);
         }
-        return zipPath;
     }
 
     private void addToZip(File file, String entryName, ZipOutputStream zos) throws IOException {
