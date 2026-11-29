@@ -62,7 +62,9 @@ public class FileManagerController {
 
     @GetMapping("/roots")
     public ResultModel<List<FileInfo>> getRootDirectories(@RequestParam(value = "rememberPath", defaultValue = "true") boolean rememberPath) {
-        if (rememberPath) {
+        // 语义与 /list 对齐：true=保持记忆不动（只拿根列表，启动恢复现场走这条），
+        // false=清除记忆（用户主动回根目录，下次登录不该再跳回旧目录）
+        if (!rememberPath) {
             fileManagerService.clearLastVisitedFileDir();
         }
         List<String> roots = fileManagerService.getRootDirectories();
@@ -117,8 +119,9 @@ public class FileManagerController {
         response.setHeader("Accept-Ranges", "bytes");
 
         FileManagerService.RangeInfo rangeInfo = previewInfo.getRangeInfo();
-
-        if (rangeHeader != null && previewInfo.isMedia() && !rangeInfo.isValid()) {
+        // 与下载同口径：rangeable 类型收到无效 Range 回 416；rangeInfo 非 null 即"带了可识别的 bytes Range"，
+        // 未带/不认识的 unit 走下面 200 全量
+        if (rangeInfo != null && previewInfo.isRangeAble() && !rangeInfo.isValid()) {
             if (rangeInfo.getFileSize() == 0) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             } else {

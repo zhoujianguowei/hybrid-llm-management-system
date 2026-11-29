@@ -149,7 +149,10 @@ public class FileManagerServiceImpl implements FileManagerService {
 
         long fileSize = getFileSize(path);
         boolean isMedia = isMediaFile(mimeType);
-        RangeInfo rangeInfo = RangeInfo.parse(rangeHeader, fileSize);
+        // 真正带了可识别的 bytes Range 才解析；否则留 null，响应侧按 200 全量出
+        // （没发 Range 却回 206 会误导客户端；不认识的 range-unit 按 RFC 也必须整体忽略）
+        RangeInfo rangeInfo = (rangeHeader != null && rangeHeader.startsWith("bytes="))
+                ? RangeInfo.parse(rangeHeader, fileSize) : null;
 
         return new PreviewInfo(path, mimeType, fileSize, isMedia, true, rangeInfo);
     }
@@ -202,7 +205,9 @@ public class FileManagerServiceImpl implements FileManagerService {
         }
 
         RangeInfo rangeInfo = previewInfo.getRangeInfo();
-        if (!rangeInfo.isValid() || !previewInfo.isMedia()) {
+        // 图片/PDF 与音视频一样纳入 206 路径（浏览器原生就对它们发 Range），见 PreviewInfo.isRangeAble；
+        // 未带 Range（null）、无效 Range 或非 rangeable 类型都退全量 200。Accept-Ranges 由 controller 统一声明。
+        if (rangeInfo == null || !rangeInfo.isValid() || !previewInfo.isRangeAble()) {
             response.setContentLengthLong(previewInfo.getFileSize());
             writeFullFile(path, response);
             return;

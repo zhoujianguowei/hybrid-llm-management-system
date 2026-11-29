@@ -832,7 +832,8 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             document.getElementById('breadcrumb').innerHTML = '<span class="breadcrumb-current">' + t('fm.my_computer') + '</span>';
             const token = listRequestSeq;
             try {
-                const result = await api('/file/roots');
+                // 主动回根目录=放弃记忆（false=清除），下次登录不再跳回旧目录；init() 的 roots 保持默认 true 不动记忆
+                const result = await api('/file/roots?rememberPath=false');
                 if (token !== listRequestSeq) return;
                 if (result.success) { renderRoots(result.data); } else { showToast(t('fm.toast_root_fail') + errorSuffix(result), 'error'); }
             } catch (err) {

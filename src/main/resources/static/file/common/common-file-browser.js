@@ -80,7 +80,8 @@ function openFileBrowser(targetId, mode, mixedMode) {
 
 function loadRootDirectories() {
     setFileBrowserContent('<div class="file-browser-loading"><i class="bi bi-arrow-repeat spinner"></i> ' + t('browser.loading') + '</div>');
-    fileBrowserFetch('/command/file/roots?rememberPath=false').then(function(result) {
+    // 选择器只是路过根列表，不该动用户的记忆：默认 true=保持不动
+    fileBrowserFetch('/command/file/roots').then(function(result) {
         if (result && result.data && result.data.length > 0) {
             _fileBrowserCurrentDir = '';
             _fileBrowserIsRoot = true;
