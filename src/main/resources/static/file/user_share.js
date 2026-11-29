@@ -47,7 +47,7 @@ async function showChatSettings() {
     if (retentionEl) {
         retentionEl.value = retentionDays;
     }
-    const shortcutKey = chatCtx.sendShortcutKey || 'ctrl+enter';
+    const shortcutKey = chatCtx.sendShortcutKey || 'enter';
     const radios = document.querySelectorAll('input[name="sendShortcutKey"]');
     radios.forEach(r => r.checked = r.value === shortcutKey);
     const attachReasoningEl = document.getElementById('chatSettingsAttachReasoning');
@@ -72,8 +72,8 @@ async function saveChatSettings() {
     const retentionChanged = retentionDays !== currentRetention;
 
     const selectedRadio = document.querySelector('input[name="sendShortcutKey"]:checked');
-    const shortcutKey = selectedRadio ? selectedRadio.value : 'ctrl+enter';
-    const currentShortcut = (currentUserData.userContext && currentUserData.userContext.chatContext && currentUserData.userContext.chatContext.sendShortcutKey) || 'ctrl+enter';
+    const shortcutKey = selectedRadio ? selectedRadio.value : 'enter';
+    const currentShortcut = (currentUserData.userContext && currentUserData.userContext.chatContext && currentUserData.userContext.chatContext.sendShortcutKey) || 'enter';
     const shortcutChanged = shortcutKey !== currentShortcut;
 
     const attachReasoningEl = document.getElementById('chatSettingsAttachReasoning');

@@ -23,7 +23,7 @@ public class UserContext {
         private Boolean sidebarCollapsed = false;
         private List<String> activeChatIdList;
         private Integer sessionRetentionDays = 365;
-        private String sendShortcutKey = "ctrl+enter";
+        private String sendShortcutKey = "enter";
         private boolean attachReasoningContent = false;
         private String systemPrompt;
     }

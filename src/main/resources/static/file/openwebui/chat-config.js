@@ -678,7 +678,7 @@ window.initChatApp = async function() {
     await loadSessionConfig();
     // 加载发送快捷键设置
     const chatCtx = (currentUserData && currentUserData.userContext && currentUserData.userContext.chatContext) || {};
-    window.sendShortcutKey = chatCtx.sendShortcutKey || 'ctrl+enter';
+    window.sendShortcutKey = chatCtx.sendShortcutKey || 'enter';
     window.attachReasoningContent = !!chatCtx.attachReasoningContent;
     window.userSystemPrompt = chatCtx.systemPrompt || '';
     if (typeof updateAttachReasoningButton === 'function') updateAttachReasoningButton();

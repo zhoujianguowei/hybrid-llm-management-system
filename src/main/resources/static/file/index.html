@@ -134,17 +134,22 @@
         .view-toggle-btn:hover { color: var(--primary-color); }
         .view-toggle-btn.active { background: var(--hover-bg); color: var(--primary-color); }
         .view-toggle-btn:first-child { border-right: 1px solid var(--border-color); }
-        .file-grid { display: none; flex: 1; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 16px; align-content: start; user-select: none; -webkit-user-select: none; }
+        .file-grid { display: none; flex: 1; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(var(--grid-min), 1fr)); gap: 8px; padding: 16px; align-content: start; user-select: none; -webkit-user-select: none; --grid-min: 140px; --grid-icon: 80px; --grid-icon-font: 56px; --grid-icon-pad: 8px 8px 6px; }
         .file-grid.active { display: grid; }
+        /* Windows 资源管理器同款图标档位：小/中(默认)/大/特大，尺寸全部走变量，卡片与缩略图随框同步；
+           字形约占图标框 70%，四周留白只来自少量内边距，免得"图小框大"显得空 */
+        .file-grid.size-sm { --grid-min: 104px; --grid-icon: 44px; --grid-icon-font: 30px; --grid-icon-pad: 6px 6px 4px; }
+        .file-grid.size-lg { --grid-min: 196px; --grid-icon: 120px; --grid-icon-font: 84px; }
+        .file-grid.size-xl { --grid-min: 300px; --grid-icon: 184px; --grid-icon-font: 128px; --grid-icon-pad: 10px 10px 8px; }
         .file-card { background: var(--card-bg); border: 1px solid transparent; border-radius: 8px; padding: 0; text-align: center; cursor: pointer; transition: all 0.15s; display: flex; flex-direction: column; position: relative; box-shadow: none; outline: 1px solid var(--border-color); }
         .file-card:hover { background: var(--hover-bg); border-color: var(--primary-color); outline-color: var(--primary-color); }
         .file-card.selected { background: rgba(99, 102, 241, 0.12); border-color: var(--primary-color); outline-color: var(--primary-color); }
-        .file-card .card-icon-area { display: flex; align-items: center; justify-content: center; padding: 14px 12px 8px; }
+        .file-card .card-icon-area { display: flex; align-items: center; justify-content: center; padding: var(--grid-icon-pad); }
         .file-card .card-icon-area .icon-wrapper { display: flex; align-items: center; justify-content: center; position: relative; }
-        /* 平铺视图是"看内容"的场景：图标框放大到 72px，字形 44px（目录是 svg 撑满框），缩略图随框同步放大 */
-        .file-card .file-icon { font-size: 44px; }
-        .file-card.type-directory .card-icon-area .icon-wrapper { width: 72px; height: 72px; }
-        .file-card.type-file .card-icon-area .icon-wrapper { width: 72px; height: 72px; }
+        /* 平铺视图是"看内容"的场景：中档图标框 80px、字形 56px（目录是 svg 撑满框），档位切换见上方 .size-* 变量 */
+        .file-card .file-icon { font-size: var(--grid-icon-font); }
+        .file-card.type-directory .card-icon-area .icon-wrapper { width: var(--grid-icon); height: var(--grid-icon); }
+        .file-card.type-file .card-icon-area .icon-wrapper { width: var(--grid-icon); height: var(--grid-icon); }
         /* 缩略图覆盖层（列表与网格共用）：绝对定位铺满 icon-wrapper，不参与布局；加载失败时移除，露出垫在下面的图标 */
         .icon-wrapper .card-thumb { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: var(--hover-bg); }
         .file-card .card-info { padding: 0 10px 10px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
@@ -166,38 +171,93 @@
         .action-btn-download:hover { background: var(--primary-color); color: white; }
         .action-btn-delete { border-color: #ef4444; color: #ef4444; }
         .action-btn-delete:hover { background: #ef4444; color: white; }
-        .preview-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; }
+        .preview-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; padding-top: 56px; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; }
         .preview-modal.active { display: flex; }
-        .preview-modal.fullscreen { background: var(--bg-color); }
+        /* 顶部 56px 是给窗口态外侧工具条预留的挂放带（短视口也不会被顶边裁切）；全屏态工具条回内侧，带子清零 */
+        .preview-modal.fullscreen { background: var(--bg-color); padding-top: 0; }
         .preview-content { max-width: 90%; max-height: 90%; position: relative; display: flex; align-items: center; justify-content: center; }
         .preview-modal.fullscreen .preview-content { max-width: 100%; max-height: 100vh; width: 100%; height: 100%; }
-        .preview-close { position: fixed; top: 20px; right: 20px; color: white; font-size: 24px; cursor: pointer; background: rgba(255,255,255,0.15); border: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: all 0.2s; z-index: 1001; }
-        .preview-close:hover { background: rgba(255,255,255,0.25); transform: scale(1.05); }
-        .preview-close:hover { background: rgba(255,255,255,0.2); }
-        .preview-fullscreen-btn { position: fixed; top: 20px; right: 80px; color: white; font-size: 20px; cursor: pointer; background: rgba(255,255,255,0.15); border: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: all 0.2s; z-index: 1001; }
-        .preview-fullscreen-btn:hover { background: rgba(255,255,255,0.25); transform: scale(1.05); }
-        .preview-media { max-width: 100%; max-height: 85vh; border-radius: 8px; }
+        /* 预览舞台：收缩包裹面板/媒体本身，浮动工具条以它为定位基准——面板多大，按钮就多贴边 */
+        .preview-stage { position: relative; display: flex; align-items: center; justify-content: center; max-width: 96vw; max-height: 96vh; }
+        .preview-modal.fullscreen .preview-stage { max-width: 100vw; max-height: 100vh; }
+        /* 关闭/全屏合并成一条磨砂工具条：窗口态挂在内容右上角外侧（不遮内容），全屏态回到内侧贴边并自动隐退 */
+        .preview-float-tools { position: absolute; top: auto; right: 0; bottom: calc(100% + 8px); display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(15,23,42,0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 4px 14px rgba(0,0,0,0.25); z-index: 1001; transition: opacity 0.3s; }
+        .preview-modal.fullscreen .preview-float-tools { top: 10px; right: 10px; bottom: auto; }
+        /* 全屏自动隐退（Chrome PDF 全屏同款）：静止 2.5s 控件淡出不遮内容，鼠标一动/按键即回 */
+        .preview-modal.fullscreen.ui-idle .preview-float-tools,
+        .preview-modal.fullscreen.ui-idle .preview-nav,
+        .preview-modal.fullscreen.ui-idle .preview-info { opacity: 0; pointer-events: none; }
+        .preview-float-btn { width: 36px; height: 36px; border: none; border-radius: 50%; background: transparent; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+        .preview-float-btn:hover { background: rgba(255,255,255,0.22); }
+        .preview-float-btn:active { transform: scale(0.92); }
+        /* 文档面板自己头部就有全屏/关闭，浮动工具条让位，免得盖住头部操作按钮 */
+        .preview-modal.doc-mode .preview-float-tools { display: none !important; }
+        /* PDF 用 Chrome 原生查看器（右上角是它的工具栏）：全屏时我们的浮条在内部顶角会撞它，挪到右下角避让；
+           窗口态浮条在内容外侧顶部，不存在碰撞，无需避让。stage 给死尺寸，embed 填满 stage */
+        .preview-modal.fullscreen.pdf-mode .preview-float-tools { top: auto; bottom: 10px; }
+        .preview-modal.pdf-mode .preview-stage { width: 90vw; height: 82vh; }
+        .preview-modal.pdf-mode .preview-content { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+        .preview-modal.pdf-mode .preview-pdf { width: 100%; height: 100%; }
+        .preview-modal.fullscreen.pdf-mode .preview-stage { width: 100vw; height: 100vh; }
+        .preview-media { max-width: 100%; max-height: 82vh; border-radius: 8px; }
         .preview-modal.fullscreen .preview-media { max-width: 100%; max-height: 100vh; border-radius: 0; }
-        .preview-image { max-width: 90vw; max-height: 85vh; object-fit: contain; }
+        /* 视频加深色描边：观感是"播放器"，不是裸元素浮在黑底上 */
+        .preview-media-shell { background: #0b0d10; border-radius: 14px; padding: 10px; box-shadow: 0 18px 50px rgba(0,0,0,0.5); }
+        .preview-media-shell .preview-media { max-height: 78vh; display: block; }
+        .preview-modal.fullscreen .preview-media-shell { background: transparent; border-radius: 0; padding: 0; box-shadow: none; }
+        /* 音频卡片：大图标 + 曲名 + 控制条，替代悬在半空的裸 audio 条 */
+        .preview-audio-card { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(520px, 90vw); padding: 40px 32px 30px; border-radius: 16px; background: linear-gradient(160deg, var(--card-bg), var(--bg-color)); border: 1px solid var(--border-color); box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
+        .preview-audio-card .audio-icon { width: 96px; height: 96px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 44px; color: #fff; background: linear-gradient(140deg, #8b5cf6, #6366f1); box-shadow: 0 10px 24px rgba(99,102,241,0.35); }
+        .preview-audio-card .audio-name { font-weight: 600; font-size: 15px; color: var(--text-primary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+        .preview-audio-card audio { width: 100%; }
+        .preview-image { max-width: 90vw; max-height: 82vh; object-fit: contain; }
         .preview-modal.fullscreen .preview-image { max-width: 100%; max-height: 100vh; }
-        .preview-text { background: var(--bg-color); padding: 20px; border-radius: 8px; max-width: 90vw; min-height: 200px; max-height: 85vh; overflow: auto; white-space: pre-wrap; word-wrap: break-word; font-family: 'Courier New', monospace; font-size: 14px; line-height: 1.6; color: var(--text-primary); border: 1px solid var(--border-color); }
-        .preview-modal.fullscreen .preview-text { border-radius: 0; max-width: 100%; max-height: 100vh; height: 100vh; border: none; }
-        .preview-pdf { width: 90vw; height: 85vh; min-height: 400px; max-height: 100vh; border: none; border-radius: 8px; }
+        .preview-pdf { width: 90vw; height: 82vh; min-height: 400px; max-height: 100vh; border: none; border-radius: 8px; }
         .preview-modal.fullscreen .preview-pdf { width: 100%; height: 100vh; border-radius: 0; }
+        /* 文档类预览（文本/代码/Markdown）统一容器：头部文件名与操作、中部滚动区、底部统计条 */
+        .preview-doc { display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); width: min(1060px, 92vw); max-height: 86vh; overflow: hidden; }
+        .preview-doc-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border-color); flex: none; }
+        .preview-doc-header .doc-icon { font-size: 20px; color: var(--text-secondary); flex: none; }
+        .preview-doc-header .doc-name { font-weight: 600; font-size: 14px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .preview-doc-header .doc-meta { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex: none; }
+        .preview-doc-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
+        .preview-doc-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+        .preview-doc-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+        .preview-doc-btn.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .preview-doc-body { flex: 1; overflow: auto; min-height: 120px; }
+        /* 代码区行号用 counter + ::before：选中文本复制时行号不会被带进去；
+           ::before 钉在左侧，关闭换行横向滚动时行号列不跟着跑 */
+        .preview-code { counter-reset: preview-line; padding: 12px 0 16px; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, 'Courier New', monospace; font-size: 13px; line-height: 1.6; color: var(--text-primary); }
+        .preview-code .ln { display: flex; min-width: 100%; }
+        .preview-code .ln::before { counter-increment: preview-line; content: counter(preview-line); flex: none; width: 56px; padding-right: 14px; text-align: right; color: var(--text-muted); opacity: 0.75; position: sticky; left: 0; background: var(--card-bg); user-select: none; }
+        .preview-code .ln .tx { white-space: pre; padding-right: 24px; }
+        .preview-code.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .preview-code .ln:hover { background: var(--hover-bg); }
+        .preview-code .ln:hover::before { background: var(--hover-bg); }
+        /* 超长文件的降级视图：不建行号 DOM，纯 pre */
+        .preview-code.plain { white-space: pre; padding: 14px 18px; }
+        .preview-code.plain.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .preview-doc-footer { display: flex; align-items: center; gap: 14px; padding: 7px 14px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted); flex: none; }
+        .preview-doc-footer .doc-warn { display: inline-flex; align-items: center; gap: 5px; color: #f59e0b; }
+        .preview-modal.fullscreen .preview-doc { width: 100%; max-width: 100%; height: 100vh; max-height: 100vh; border: none; border-radius: 0; }
         /* 预览：上一个/下一个 + 底部文件名信息条 */
-        .preview-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: none; background: rgba(255,255,255,0.15); color: #fff; font-size: 22px; cursor: pointer; display: none; align-items: center; justify-content: center; z-index: 1002; transition: background 0.2s; }
+        .preview-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18); background: rgba(15,23,42,0.45); backdrop-filter: blur(6px); color: #fff; font-size: 20px; cursor: pointer; display: none; align-items: center; justify-content: center; z-index: 1002; transition: background 0.15s, border-color 0.15s, transform 0.1s, opacity 0.3s; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
         .preview-nav.visible { display: flex; }
-        .preview-nav:hover { background: rgba(255,255,255,0.3); }
+        .preview-nav:hover { background: rgba(15,23,42,0.72); border-color: rgba(255,255,255,0.38); }
+        .preview-nav:active { transform: translateY(-50%) scale(0.92); }
         .preview-nav.prev { left: 20px; }
         .preview-nav.next { right: 20px; }
-        .preview-info { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: none; max-width: 80vw; align-items: center; gap: 12px; padding: 8px 18px; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 13px; z-index: 1002; }
+        .preview-info { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: none; max-width: 80vw; align-items: center; gap: 12px; padding: 8px 18px; border-radius: 999px; background: rgba(15,23,42,0.6); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-size: 13px; z-index: 1002; transition: opacity 0.3s; }
         .preview-info.visible { display: flex; }
+        /* 视频全屏是"观影"场景：文件名胶囊、✕/全屏工具条、左右翻页钮全部让位，画面零遮挡（窗口态都在）；
+           退出走视频原生控件或 Esc（Esc 退浏览器全屏会同步回窗口态，这些控件随之回来） */
+        .preview-modal.fullscreen.video-mode .preview-info,
+        .preview-modal.fullscreen.video-mode .preview-float-tools,
+        .preview-modal.fullscreen.video-mode .preview-nav { display: none; }
         .preview-info .preview-fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .preview-info .preview-fsize, .preview-info .preview-counter { color: rgba(255,255,255,0.72); white-space: nowrap; }
-        .preview-note { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); max-width: 70vw; padding: 6px 16px; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 12px; z-index: 1002; }
-        /* markdown 预览（marked 渲染 + DOMPurify 净化），配色跟随主题变量 */
-        .markdown-body { background: var(--bg-color); color: var(--text-primary); padding: 24px 30px; border-radius: 8px; max-width: 90vw; min-height: 200px; max-height: 85vh; overflow: auto; font-size: 15px; line-height: 1.7; word-wrap: break-word; }
-        .preview-modal.fullscreen .markdown-body { border-radius: 0; max-width: 100%; max-height: 100vh; height: 100vh; }
+        /* markdown 渲染视图（marked 渲染 + DOMPurify 净化），在 preview-doc-body 内滚动，排版跟随主题变量 */
+        .markdown-body { color: var(--text-primary); padding: 22px 28px; font-size: 15px; line-height: 1.7; word-wrap: break-word; }
         .markdown-body > *:first-child { margin-top: 0; }
         .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { margin: 1.2em 0 0.6em; line-height: 1.3; font-weight: 600; }
         .markdown-body h1 { font-size: 1.7em; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
@@ -439,7 +499,7 @@
                         <div class="toolbar-group"><label class="filter-checkbox"><input type="checkbox" id="showHidden" onchange="applyFilters()"><span data-i18n="fm.show_hidden"></span></label></div>
                         <div class="toolbar-group"><div class="sort-info"><select id="sortFieldSelect" class="sort-field-select" onchange="sortBy(this.value)"></select><button class="sort-toggle" id="sortOrderBtn" onclick="toggleSortOrder()" title="" data-i18n="fm.toggle_sort" data-i18n-attr="title"><i class="bi bi-sort-down"></i></button></div></div>
                         <div class="toolbar-group"><div class="search-box" id="searchBox"><i class="bi bi-search search-icon"></i><input type="text" id="searchInput" data-i18n="fm.search_placeholder" data-i18n-attr="placeholder" placeholder="" oninput="handleSearch()" onkeydown="handleSearchKeydown(event)"><button class="clear-btn" onclick="clearSearch()"><i class="bi bi-x-lg"></i></button></div></div>
-                        <div class="toolbar-group"><div class="view-toggle"><button class="view-toggle-btn active" id="viewListBtn" onclick="setView('list')"><i class="bi bi-list-ul"></i> <span data-i18n="fm.view_list"></span></button><button class="view-toggle-btn" id="viewGridBtn" onclick="setView('grid')"><i class="bi bi-grid-fill"></i> <span data-i18n="fm.view_grid"></span></button></div></div>
+                        <div class="toolbar-group"><div class="view-toggle"><button class="view-toggle-btn active" id="viewListBtn" onclick="setView('list')"><i class="bi bi-list-ul"></i> <span data-i18n="fm.view_list"></span></button><button class="view-toggle-btn" id="viewGridBtn" onclick="setView('grid')" title="" data-i18n="fm.grid_size_hint" data-i18n-attr="title"><i class="bi bi-grid-fill"></i> <span data-i18n="fm.view_grid"></span></button></div></div>
 <div class="toolbar-group"><button class="btn btn-primary" onclick="showUploadModal()" id="uploadToolbarBtn"><i class="bi bi-upload"></i> <span data-i18n="fm.upload"></span> <span class="toolbar-badge" id="uploadToolbarBadge" style="display:none">0</span></button></div>
                            <div class="toolbar-group"><button class="btn btn-secondary" onclick="showTasks()" id="taskToolbarBtn"><i class="bi bi-list-task"></i><span data-i18n="fm.download_tasks"></span><span class="toolbar-btn-badge" id="taskToolbarBadge" style="display:none">0</span></button></div>
                     </div>
@@ -457,7 +517,7 @@
             </div>
         </div>
     </div>
-    <div class="preview-modal" id="previewModal"><button class="preview-fullscreen-btn" id="previewFullscreenBtn" onclick="togglePreviewFullscreen()" title="" data-i18n="fm.preview_fullscreen" data-i18n-attr="title"><i class="bi bi-fullscreen"></i></button><button class="preview-close" onclick="closePreview()"><i class="bi bi-x-lg"></i></button><button class="preview-nav prev" id="previewPrevBtn" onclick="previewPrev()" title="" data-i18n="fm.preview_prev" data-i18n-attr="title"><i class="bi bi-chevron-left"></i></button><button class="preview-nav next" id="previewNextBtn" onclick="previewNext()" title="" data-i18n="fm.preview_next" data-i18n-attr="title"><i class="bi bi-chevron-right"></i></button><div class="preview-info" id="previewInfo"><span class="preview-fname" id="previewFileName"></span><span class="preview-fsize" id="previewFileSize"></span><span class="preview-counter" id="previewCounter"></span></div><div class="preview-content" id="previewContent"></div></div>
+    <div class="preview-modal" id="previewModal"><div class="preview-stage"><div class="preview-float-tools"><button class="preview-float-btn preview-fullscreen-btn" id="previewFullscreenBtn" onclick="togglePreviewFullscreen()" title="" data-i18n="fm.preview_fullscreen" data-i18n-attr="title"><i class="bi bi-fullscreen"></i></button><button class="preview-float-btn preview-close" onclick="closePreview()" title="" data-i18n="common.close" data-i18n-attr="title"><i class="bi bi-x-lg"></i></button></div><div class="preview-content" id="previewContent"></div></div><button class="preview-nav prev" id="previewPrevBtn" onclick="previewPrev()" title="" data-i18n="fm.preview_prev" data-i18n-attr="title"><i class="bi bi-chevron-left"></i></button><button class="preview-nav next" id="previewNextBtn" onclick="previewNext()" title="" data-i18n="fm.preview_next" data-i18n-attr="title"><i class="bi bi-chevron-right"></i></button><div class="preview-info" id="previewInfo"><span class="preview-fname" id="previewFileName"></span><span class="preview-fsize" id="previewFileSize"></span><span class="preview-counter" id="previewCounter"></span></div></div>
     <div class="confirm-modal" id="confirmModal"><div class="confirm-dialog"><h3><i class="bi bi-exclamation-triangle-fill"></i> <span data-i18n="fm.confirm_download_title"></span></h3><p id="confirmMsg" data-i18n="fm.confirm_download_msg"></p><div class="btn-group"><button class="btn btn-cancel" onclick="closeConfirm()" data-i18n="common.cancel"></button><button class="btn btn-confirm" id="confirmBtn" onclick="confirmDownload()" data-i18n="common.confirm"></button></div></div></div>
     <div class="confirm-modal" id="deleteConfirmModal"><div class="confirm-dialog"><span class="warning-icon"><i class="bi bi-exclamation-triangle-fill"></i></span><h3 data-i18n="fm.confirm_delete_title"></h3><p id="deleteConfirmMsg" data-i18n="fm.confirm_delete_file" ></p><div id="directoryWarning" class="directory-warning" style="display:none"><i class="bi bi-folder-x"></i> <span data-i18n="fm.delete_dir_warning"></span></div><div class="btn-group"><button class="btn btn-cancel" onclick="closeDeleteConfirm()" data-i18n="common.cancel"></button><button class="btn btn-confirm" id="deleteConfirmBtn" onclick="confirmDelete()" data-i18n="common.delete"></button></div></div></div>
     <div class="app-modal" id="deleteProgressModal"><div class="modal-dialog"><div class="modal-header"><h3><i class="bi bi-trash3-fill"></i> <span data-i18n="fm.processing"></span></h3></div><div class="modal-body"><div style="text-align:center;padding:20px 0;"><div style="height:8px;background:var(--border-color);border-radius:4px;overflow:hidden;"><div id="deleteProgressFill" style="height:100%;width:30%;background:var(--primary-gradient);border-radius:4px;position:relative;animation:deleteProgressIndeterminate 1.5s ease-in-out infinite;"></div></div></div></div></div></div>
@@ -998,7 +1058,9 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             }
             if (file.type !== 'image') return '';
             const useThumbnail = THUMBNAIL_MIME_TYPES.indexOf(file.mimeType || '') !== -1;
-            const src = useThumbnail ? API_BASE + '/file/thumbnail?path=' + encodedPath + '&' + getSessionParam() : previewSrc;
+            // 特大档图标框 184px，高清屏下 256 缩略图会糊，向服务端要 512（其缓存键含边长，来回切档不串图）
+            const sizeParam = currentView === 'grid' && currentGridSize === 'xl' ? '&size=512' : '';
+            const src = useThumbnail ? API_BASE + '/file/thumbnail?path=' + encodedPath + '&' + getSessionParam() + sizeParam : previewSrc;
             // data-fallback 表示已到最后一站（用的就是原图），再失败只能删图；缩略图失败则先退原图试一次
             // 只写 data-src 不写 src：等卡片真正接近可视区再由 observeCardThumbs 挂上，避免大目录一次性发几十个缩略图请求
             return '<img class="card-thumb" draggable="false" decoding="async" alt="" data-src="' + escapeAttr(src) +
@@ -1173,7 +1235,31 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             }
             renderFiles();
         }
-        setTimeout(() => setView(currentView), 150);
+        // Windows 风格平铺档位：小/中/大/特大，默认中；特大档缩略图要 512（服务端上限）保证高清屏不糊
+        const GRID_SIZES = ['sm', 'md', 'lg', 'xl'];
+        let currentGridSize = localStorage.getItem('fileManagerGridSize') || 'md';
+        if (GRID_SIZES.indexOf(currentGridSize) === -1) currentGridSize = 'md';
+        function setGridSize(size, keepRendered) {
+            if (GRID_SIZES.indexOf(size) === -1) size = 'md';
+            currentGridSize = size;
+            localStorage.setItem('fileManagerGridSize', size);
+            const grid = document.getElementById('fileGrid');
+            GRID_SIZES.forEach(function (s) { grid.classList.toggle('size-' + s, s === size); });
+            if (!keepRendered) renderFiles(); // 重排缩略图请求（特大档换 512 图源）
+        }
+        // 不占工具栏空间：平铺视图 Ctrl+滚轮直接切档（资源管理器同款手势），先拦掉浏览器页面缩放；
+        // 触控板捏合是连续小增量，阈值过滤掉，只认鼠标滚轮的整格滚动，免得连环跳档
+        document.getElementById('fileGrid').addEventListener('wheel', function (event) {
+            if (!event.ctrlKey || currentView !== 'grid') return;
+            event.preventDefault();
+            if (Math.abs(event.deltaY) < 24) return;
+            const step = event.deltaY < 0 ? 1 : -1;
+            const index = (GRID_SIZES.indexOf(currentGridSize) + step + GRID_SIZES.length) % GRID_SIZES.length;
+            const size = GRID_SIZES[index];
+            setGridSize(size);
+            showToast(t('fm.grid_size') + ' · ' + t('fm.grid_size_' + size), 'success', 900);
+        }, { passive: false });
+        setTimeout(function() { setGridSize(currentGridSize, true); setView(currentView); }, 150);
         function handleSearch() {
             const searchInput = document.getElementById('searchInput');
             const searchBox = document.getElementById('searchBox');
@@ -1389,7 +1475,12 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             const item = previewNavItems[previewIndex];
             previewFile(item.path, item.mimeType);
         }
-        function updatePreviewInfo() {
+        function previewCounterText() {
+            return (previewNavItems && previewNavItems.length > 1 && previewIndex >= 0)
+                ? (previewIndex + 1) + ' / ' + previewNavItems.length : '';
+        }
+        // isDoc：文本/代码/markdown 有自己的面板头，底部信息胶囊让位，翻页计数改画进面板页脚
+        function updatePreviewInfo(isDoc) {
             const info = document.getElementById('previewInfo');
             const item = previewNavItems && previewIndex >= 0 ? previewNavItems[previewIndex] : null;
             const name = item && item.name ? item.name : String(currentPreviewPath.split(/[\\/]/).pop() || '');
@@ -1398,23 +1489,14 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             document.getElementById('previewFileSize').textContent =
                 (item && typeof item.size === 'number') ? formatSize(item.size) : '';
             const multi = !!(previewNavItems && previewNavItems.length > 1 && previewIndex >= 0);
-            document.getElementById('previewCounter').textContent =
-                multi ? (previewIndex + 1) + ' / ' + previewNavItems.length : '';
+            const counterText = previewCounterText();
+            document.getElementById('previewCounter').textContent = counterText;
+            const docCounter = document.getElementById('previewDocCounter');
+            if (docCounter) docCounter.textContent = counterText;
             document.getElementById('previewPrevBtn').classList.toggle('visible', multi && previewIndex > 0);
             document.getElementById('previewNextBtn').classList.toggle('visible', multi && previewIndex < previewNavItems.length - 1);
-            info.classList.add('visible');
-        }
-        function showPreviewNote(text) {
-            removePreviewNote();
-            const note = document.createElement('div');
-            note.className = 'preview-note';
-            note.id = 'previewNote';
-            note.textContent = text;
-            document.getElementById('previewModal').appendChild(note);
-        }
-        function removePreviewNote() {
-            const note = document.getElementById('previewNote');
-            if (note) note.remove();
+            if (isDoc) info.classList.remove('visible');
+            else info.classList.add('visible');
         }
         // 翻页/关闭时停掉在播的音视频并摘掉 error 回调，否则会"一边翻一边出声"或弹过期的错误提示
         function teardownPreviewMedia() {
@@ -1445,12 +1527,15 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             const fullscreenBtn = document.getElementById('previewFullscreenBtn');
             const seq = ++previewSeq;
             teardownPreviewMedia();
-            removePreviewNote();
             currentPreviewPath = path;
             const encodedPath = encodeURIComponent(path);
             const previewUrl = API_BASE + '/file/preview?path=' + encodedPath + '&' + getSessionParam();
             fullscreenBtn.style.display = 'flex';
-            updatePreviewInfo();
+            modal.classList.toggle('doc-mode', isTextPreview(mimeType));
+            modal.classList.toggle('video-mode', mimeType.startsWith('video/'));
+            // PDF 用内置查看器的原生工具栏，它的按钮就在右上角——我们的浮标改贴右下角避让
+            modal.classList.toggle('pdf-mode', mimeType === 'application/pdf');
+            updatePreviewInfo(isTextPreview(mimeType));
             if (mimeType.startsWith('image/')) {
                 content.innerHTML = '<img src="' + previewUrl + '" class="preview-image" data-preview-seq="' + seq + '" data-error-kind="image" onclick="closePreview()" onerror="onPreviewMediaError(this)">';
             } else if (mimeType.startsWith('video/')) {
@@ -1465,15 +1550,23 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
                 video.dataset.errorKind = 'video';
                 video.dataset.errorMime = mimeType;
                 video.onerror = function() { onPreviewMediaError(this); };
+                // 双击视频默认触发 UA 原生视频全屏——那是画面错乱的另一个入口，拦掉，双击改走统一的全屏路径
+                video.addEventListener('dblclick', function(event) { event.preventDefault(); togglePreviewFullscreen(); });
                 video.src = previewUrl;
-                content.appendChild(video);
+                // 深色描边壳：翻到时观感是播放器卡片；teardown 清 content 时会一并移除
+                const shell = document.createElement('div');
+                shell.className = 'preview-media-shell';
+                shell.appendChild(video);
+                content.appendChild(shell);
                 modal.classList.add('active');
                 video.play().catch(function() {});
                 return;
             } else if (mimeType.startsWith('audio/')) {
-                content.innerHTML = '<audio controls autoplay id="previewAudioElement" data-preview-seq="' + seq + '" data-error-kind="audio" style="width:100%;max-width:500px" onerror="onPreviewMediaError(this)"><source src="' + previewUrl + '" type="' + mimeType + '" data-i18n="fm.toast_audio_nosupport"></audio>';
+                const audioName = String(path.split(/[\\/]/).pop() || '');
+                content.innerHTML = '<div class="preview-audio-card"><div class="audio-icon"><i class="bi bi-music-note-beamed"></i></div><div class="audio-name" title="' + escapeAttr(audioName) + '">' + escapeHtml(audioName) + '</div><audio controls autoplay id="previewAudioElement" data-preview-seq="' + seq + '" data-error-kind="audio" onerror="onPreviewMediaError(this)"><source data-i18n="fm.toast_audio_nosupport" src="' + previewUrl + '" type="' + mimeType + '"></audio></div>';
             } else if (mimeType === 'application/pdf') {
-                content.innerHTML = '<embed src="' + previewUrl + '#toolbar=0&navpanes=0" type="application/pdf" class="preview-pdf" data-preview-seq="' + seq + '" data-error-kind="pdf" onerror="onPreviewMediaError(this)">';
+                // 不拼任何 # 视图参数：直接用浏览器内置查看器的完整原生工具栏（缩放/跳页/旋转/下载/打印）
+                content.innerHTML = '<embed src="' + previewUrl + '" type="application/pdf" class="preview-pdf" data-preview-seq="' + seq + '" data-error-kind="pdf" onerror="onPreviewMediaError(this)">';
             } else if (isTextPreview(mimeType)) {
                 fetchTextPreview(previewUrl, mimeType, seq);
                 return;
@@ -1513,7 +1606,6 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
         }
         async function fetchTextPreview(url, mimeType, seq) {
             const modal = document.getElementById('previewModal');
-            const content = document.getElementById('previewContent');
             const token = seq !== undefined ? seq : previewSeq;
             try {
                 const response = await fetch(url);
@@ -1535,12 +1627,7 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
                 if (isMarkdown(mimeType)) renderedHtml = await renderMarkdown(text);
                 // 加载 markdown 依赖与渲染同样是异步的，期间用户可能已经翻页或关掉了弹窗
                 if (token !== previewSeq) return;
-                if (renderedHtml) {
-                    content.innerHTML = '<div class="markdown-body">' + renderedHtml + '</div>';
-                } else {
-                    content.innerHTML = '<pre class="preview-text">' + escapeHtml(text) + '</pre>';
-                }
-                if (truncated) showPreviewNote(t('fm.preview_truncated', { size: formatSize(TEXT_PREVIEW_BYTE_LIMIT) }));
+                renderTextDocPanel(text, renderedHtml, truncated);
                 modal.classList.add('active');
             } catch (err) {
                 if (token !== previewSeq) return;
@@ -1549,6 +1636,119 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
         }
         function isMarkdown(mimeType) {
             return mimeType === 'text/markdown' || mimeType === 'text/x-markdown';
+        }
+        // ===== 文档类预览面板：头部(图标/名称/操作) + 正文(行号代码区或 markdown) + 页脚(统计/截断提示) =====
+        let previewDocText = '', previewDocHtml = null, previewDocIsMd = false, previewDocMode = 'rendered';
+        let previewWrap = localStorage.getItem('filePreviewWrap') !== '0';
+        // 行号按行建行内元素，超大文本降级为单个 pre，免得几万节点 DOM 卡住主线程
+        const CODE_LINE_LIMIT = 5000;
+        // 以换行结尾的文件不把末尾空段计为一行（"a\n" 是 1 行），与 wc -l 口径一致；空文件按 1 行显示
+        function countTextLines(text) {
+            const lines = text.split('\n');
+            return (lines.length > 1 && lines[lines.length - 1] === '') ? lines.length - 1 : lines.length;
+        }
+        function getPreviewDisplayName() {
+            const item = previewNavItems && previewIndex >= 0 ? previewNavItems[previewIndex] : null;
+            if (item && item.name) return item.name;
+            return String(currentPreviewPath.split(/[\\/]/).pop() || '');
+        }
+        function getPreviewDisplaySize() {
+            const item = previewNavItems && previewIndex >= 0 ? previewNavItems[previewIndex] : null;
+            return (item && typeof item.size === 'number') ? item.size : -1;
+        }
+        function buildCodeView(text) {
+            const wrapCls = previewWrap ? ' wrap' : '';
+            const lines = text.split('\n');
+            if (lines.length > CODE_LINE_LIMIT) {
+                return '<pre class="preview-code plain' + wrapCls + '">' + escapeHtml(text) + '</pre>';
+            }
+            const parts = new Array(lines.length);
+            for (let i = 0; i < lines.length; i++) {
+                parts[i] = '<div class="ln"><span class="tx">' + escapeHtml(lines[i]) + '</span></div>';
+            }
+            return '<div class="preview-code' + wrapCls + '">' + parts.join('') + '</div>';
+        }
+        function previewDocBodyHtml() {
+            if (previewDocIsMd && previewDocMode === 'rendered') return '<div class="markdown-body">' + previewDocHtml + '</div>';
+            return buildCodeView(previewDocText);
+        }
+        function previewMdToggleHtml() {
+            const toSource = previewDocMode === 'rendered';
+            return '<i class="bi ' + (toSource ? 'bi-code-slash' : 'bi-eye') + '"></i><span>' + escapeHtml(t(toSource ? 'fm.preview_source' : 'fm.preview_rendered')) + '</span>';
+        }
+        function renderTextDocPanel(text, renderedHtml, truncated) {
+            const content = document.getElementById('previewContent');
+            previewDocText = text; previewDocHtml = renderedHtml; previewDocIsMd = !!renderedHtml;
+            previewDocMode = previewDocIsMd ? 'rendered' : 'source';
+            const name = getPreviewDisplayName();
+            const size = getPreviewDisplaySize();
+            const iconCls = EXT_ICONS[extensionOf(name)] || 'bi-file-earmark-text';
+            const metas = [];
+            if (!previewDocIsMd) metas.push(t('fm.preview_lines', { count: countTextLines(text) }));
+            if (size >= 0) metas.push(formatSize(size));
+            metas.push('UTF-8');
+            let actions = '';
+            if (previewDocIsMd) {
+                actions += '<button class="preview-doc-btn" id="previewMdToggleBtn" onclick="togglePreviewDocMode()">' + previewMdToggleHtml() + '</button>';
+            }
+            actions += '<button class="preview-doc-btn' + (previewWrap ? ' active' : '') + '" id="previewWrapBtn" onclick="togglePreviewWrap()"><i class="bi bi-text-wrap"></i><span>' + escapeHtml(t('fm.preview_wrap')) + '</span></button>';
+            actions += '<button class="preview-doc-btn" id="previewCopyBtn" onclick="copyPreviewText(this)"><i class="bi bi-clipboard"></i><span>' + escapeHtml(t('fm.preview_copy')) + '</span></button>';
+            // 文档模式下浮动的关闭/全屏被 CSS 隐藏，等价操作收进头部最右，紧贴面板边缘
+            // doc 模式浮条隐藏，头部这颗是唯一全屏入口：初始图标按当前状态渲染，进出全屏由 updateDocFsIcon 联动
+            actions += '<button class="preview-doc-btn" id="previewDocFsBtn" onclick="togglePreviewFullscreen()" title="' + escapeAttr(t('fm.preview_fullscreen')) + '"><i class="bi ' + (document.getElementById('previewModal').classList.contains('fullscreen') ? 'bi-fullscreen-exit' : 'bi-fullscreen') + '"></i></button>';
+            actions += '<button class="preview-doc-btn" onclick="closePreview()" title="' + escapeAttr(t('common.close')) + '"><i class="bi bi-x-lg"></i></button>';
+            const footWarn = truncated ? '<span class="doc-warn"><i class="bi bi-scissors"></i>' + escapeHtml(t('fm.preview_truncated', { size: formatSize(TEXT_PREVIEW_BYTE_LIMIT) })) + '</span>' : '';
+            content.innerHTML = '<div class="preview-doc">' +
+                '<div class="preview-doc-header"><span class="doc-icon"><i class="bi ' + iconCls + '"></i></span>' +
+                '<span class="doc-name" title="' + escapeAttr(name) + '">' + escapeHtml(name) + '</span>' +
+                '<span class="doc-meta">' + escapeHtml(metas.join(' · ')) + '</span>' +
+                '<div class="preview-doc-actions">' + actions + '</div></div>' +
+                '<div class="preview-doc-body" id="previewDocBody">' + previewDocBodyHtml() + '</div>' +
+                '<div class="preview-doc-footer">' + footWarn + '<span style="margin-left:auto" id="previewDocCounter">' + escapeHtml(previewCounterText()) + '</span></div>' +
+                '</div>';
+        }
+        function togglePreviewDocMode() {
+            previewDocMode = previewDocMode === 'rendered' ? 'source' : 'rendered';
+            const body = document.getElementById('previewDocBody');
+            if (!body) return;
+            body.innerHTML = previewDocBodyHtml();
+            body.scrollTop = 0;
+            const btn = document.getElementById('previewMdToggleBtn');
+            if (btn) btn.innerHTML = previewMdToggleHtml();
+        }
+        function togglePreviewWrap() {
+            previewWrap = !previewWrap;
+            localStorage.setItem('filePreviewWrap', previewWrap ? '1' : '0');
+            const code = document.querySelector('#previewDocBody .preview-code');
+            if (code) code.classList.toggle('wrap', previewWrap);
+            const btn = document.getElementById('previewWrapBtn');
+            if (btn) btn.classList.toggle('active', previewWrap);
+        }
+        // 剪贴板 API 只在安全上下文可用：内网 http 的盒子上必须留 execCommand 兜底，否则复制按钮形同虚设
+        function copyPreviewText(btn) {
+            const done = function(ok) {
+                if (!btn || !btn.isConnected) return;
+                btn.innerHTML = '<i class="bi ' + (ok ? 'bi-check-lg' : 'bi-x-lg') + '"></i><span>' + escapeHtml(ok ? t('fm.preview_copied') : t('fm.preview_copy_fail')) + '</span>';
+                setTimeout(function() {
+                    if (btn.isConnected) btn.innerHTML = '<i class="bi bi-clipboard"></i><span>' + escapeHtml(t('fm.preview_copy')) + '</span>';
+                }, 1400);
+            };
+            const fallback = function() {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = previewDocText;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    ta.remove();
+                    done(ok);
+                } catch (e) { done(false); }
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(previewDocText).then(function() { done(true); }, fallback);
+            } else fallback();
         }
         function loadScript(src) {
             return new Promise(function(resolve, reject) {
@@ -1622,42 +1822,38 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             // 让在途的文本/markdown 请求作废，否则关闭后它返回时又把弹窗打开
             previewSeq++;
             teardownPreviewMedia();
-            removePreviewNote();
             previewNavItems = null;
             previewIndex = -1;
             currentPreviewPath = '';
             document.getElementById('previewInfo').classList.remove('visible');
             document.getElementById('previewModal').classList.remove('active');
         }
+        // doc 模式头部那颗全屏钮（浮条被 CSS 隐藏时界面上唯一的一颗）与浮动钮共享全屏状态，图标进出同步
+        function updateDocFsIcon(on) {
+            const icon = document.querySelector('#previewDocFsBtn i');
+            if (icon) icon.className = 'bi ' + (on ? 'bi-fullscreen-exit' : 'bi-fullscreen');
+        }
+        // 预览全屏统一走 modal 子树（documentElement 请求全屏）——视频不再单独 video.requestFullscreen。
+        // 原因：视频元素自身进原生全屏时，硬解/HDR 视频在部分 Linux 合成器上会与 fixed 浮层、
+        // 网格内容争抢叠加层，出现画面错乱（浮层穿透、网格残影盖在画面上）；挂到子树后层级可控。
         function togglePreviewFullscreen() {
             const modal = document.getElementById('previewModal');
             const btn = document.getElementById('previewFullscreenBtn');
-            const isFullscreen = modal.classList.contains('fullscreen');
-            
-            const video = document.getElementById('previewVideoElement');
-            
-            if (video) {
-                if (isFullscreen) {
-                    if (document.exitFullscreen) document.exitFullscreen().catch(err => {});
-                } else {
-                    if (video.requestFullscreen) {
-                        video.requestFullscreen().catch(err => {});
-                    }
+            modal.classList.toggle('fullscreen');
+            if (modal.classList.contains('fullscreen')) {
+                btn.innerHTML = '<i class="bi bi-fullscreen-exit"></i>';
+                btn.title = '';
+                updateDocFsIcon(true);
+                previewUiWake(); // 刚进全屏先亮显控件，让用户看到再淡出
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(err => {});
                 }
             } else {
-                modal.classList.toggle('fullscreen');
-                if (modal.classList.contains('fullscreen')) {
-                    btn.innerHTML = '<i class="bi bi-fullscreen-exit"></i>';
-                    btn.title = '';
-                    if (document.documentElement.requestFullscreen) {
-                        document.documentElement.requestFullscreen().catch(err => {});
-                    }
-                } else {
-                    btn.innerHTML = '<i class="bi bi-fullscreen"></i>';
-                    btn.title = '';
-                    if (document.exitFullscreen) {
-                        document.exitFullscreen().catch(err => {});
-                    }
+                btn.innerHTML = '<i class="bi bi-fullscreen"></i>';
+                btn.title = '';
+                updateDocFsIcon(false);
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(err => {});
                 }
             }
         }
@@ -1668,11 +1864,48 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
                 modal.classList.remove('fullscreen');
                 btn.innerHTML = '<i class="bi bi-fullscreen"></i>';
                 btn.title = '';
+                updateDocFsIcon(false);
             }
+            modal.classList.remove('ui-idle');
+            if (previewUiTimer) { clearTimeout(previewUiTimer); previewUiTimer = null; }
             if (document.exitFullscreen && document.fullscreenElement) {
                 document.exitFullscreen().catch(err => {});
             }
         }
+        // 全屏自动隐退控件（对齐 Chrome PDF 全屏的观感）：静止 2.5s 淡出、不再遮内容；
+        // 鼠标移动/按键即唤醒，指针正停在控件上时不启动倒计时，Esc 退出始终有效
+        let previewUiTimer = null;
+        function previewUiWake(event) {
+            const modal = document.getElementById('previewModal');
+            if (!modal.classList.contains('active') || !modal.classList.contains('fullscreen')) return;
+            // PDF 的 embed 是独立渲染面，鼠标在它上面移动不会送达页面文档，淡出后鼠标唤不醒；
+            // 且原生查看器工具栏本就自动隐退，故 pdf-mode 不参与隐退，连待触发的隐退计时也一并作废
+            if (modal.classList.contains('pdf-mode')) {
+                modal.classList.remove('ui-idle');
+                if (previewUiTimer) { clearTimeout(previewUiTimer); previewUiTimer = null; }
+                return;
+            }
+            modal.classList.remove('ui-idle');
+            if (previewUiTimer) clearTimeout(previewUiTimer);
+            const target = event && event.target;
+            if (target && target.closest && target.closest('.preview-float-tools, .preview-nav, .preview-info')) return;
+            previewUiTimer = setTimeout(function() {
+                if (modal.classList.contains('active') && modal.classList.contains('fullscreen') && !modal.classList.contains('pdf-mode')) modal.classList.add('ui-idle');
+            }, 2500);
+        }
+        ['mousemove', 'pointerdown', 'wheel', 'keydown'].forEach(function(ev) {
+            document.addEventListener(ev, previewUiWake, { passive: true });
+        });
+        // 浏览器全屏被 Esc 等外部方式退出时同步弹窗状态（此前 .fullscreen/.ui-idle 会残留、控件再也看不见）
+        document.addEventListener('fullscreenchange', function() {
+            // 原生控件上的 ⛶ 会把视频元素自己推进原生全屏（正是画面错乱的源头）——检测到就立刻退出，
+            // 随后全屏元素清空的 fullscreenchange 会把弹窗拉回窗口态，控件随恢复
+            if (document.fullscreenElement && document.fullscreenElement.id === 'previewVideoElement') {
+                if (document.exitFullscreen) document.exitFullscreen().catch(function() {});
+                return;
+            }
+            if (!document.fullscreenElement) exitPreviewFullscreen();
+        });
         function goToUserManagement() { window.open(STATIC_BASE + '/user.html', '_blank'); }
         function showAlert(msg) { showToast(msg, 'error', 3000); }
         let downloadTaskTimer = null;
@@ -2002,8 +2235,28 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
                 if (event.key === 'Escape') { event.preventDefault(); closePreview(); return; }
                 const tag = ((event.target && event.target.tagName) || '').toLowerCase();
                 if (tag === 'input' || tag === 'textarea' || (event.target && event.target.isContentEditable)) return;
-                if (event.key === 'ArrowLeft') { event.preventDefault(); previewStep(-1); }
-                else if (event.key === 'ArrowRight') { event.preventDefault(); previewStep(1); }
+                if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    // 视频里左右键的原生约定是快退/快进（原生控件同款 ±5s），全屏时翻页钮本就隐藏，键盘不抢；
+                    // 非视频（图片/文档/PDF）仍是翻页
+                    const seekVideo = document.getElementById('previewVideoElement');
+                    if (seekVideo) {
+                        const next = seekVideo.currentTime + (event.key === 'ArrowRight' ? 5 : -5);
+                        seekVideo.currentTime = Math.max(0, isFinite(seekVideo.duration) ? Math.min(next, seekVideo.duration) : next);
+                    } else if (event.key === 'ArrowLeft') { previewStep(-1); }
+                    else { previewStep(1); }
+                }
+                else if (event.key === ' ') {
+                    event.preventDefault(); // 预览期间空格统一吞掉，免得图片/文档下滚动作背后的列表
+                    const video = document.getElementById('previewVideoElement');
+                    if (video) { if (video.paused) video.play().catch(function() {}); else video.pause(); }
+                }
+                else if (event.key === 'm' || event.key === 'M') {
+                    const video = document.getElementById('previewVideoElement');
+                    if (video) video.muted = !video.muted;
+                }
+                // Enter 切全屏；preventDefault 顺带挡住聚焦按钮的原生 Enter 点击，防止一次按键触发两次
+                else if (event.key === 'Enter') { event.preventDefault(); togglePreviewFullscreen(); }
                 return;
             }
             if (event.key !== 'Escape') return;
@@ -2014,7 +2267,7 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
         });
         // 点预览遮罩（弹窗空白处）关闭；按在内容区再拖到遮罩上松开不会误触
         document.getElementById('previewModal').addEventListener('mousedown', function(event) {
-            if (event.target === event.currentTarget) closePreview();
+            if (event.target === event.currentTarget || event.target.classList.contains('preview-stage')) closePreview();
         });
         setTimeout(() => {
             setTheme(currentTheme);
