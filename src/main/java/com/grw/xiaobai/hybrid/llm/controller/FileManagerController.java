@@ -12,7 +12,9 @@ import com.grw.xiaobai.hybrid.llm.exception.BusinessLogicException;
 import com.grw.xiaobai.hybrid.llm.service.DownloadTaskService;
 import com.grw.xiaobai.hybrid.llm.service.FileManagerService;
 import com.grw.xiaobai.hybrid.llm.service.FilePermissionService;
+import com.grw.xiaobai.hybrid.llm.service.ThumbnailService;
 import com.grw.xiaobai.hybrid.llm.service.UserService;
+import com.grw.xiaobai.hybrid.llm.utils.HttpResponseUtil;
 import io.swagger.annotations.Api;
 
 import java.io.File;
@@ -54,6 +56,9 @@ public class FileManagerController {
 
     @Resource
     private FilePermissionService filePermissionService;
+
+    @Resource
+    private ThumbnailService thumbnailService;
 
     @GetMapping("/roots")
     public ResultModel<List<FileInfo>> getRootDirectories(@RequestParam(value = "rememberPath", defaultValue = "true") boolean rememberPath) {
@@ -102,7 +107,7 @@ public class FileManagerController {
 
         if (!previewInfo.isExists()) {
             LOGGER.error("Preview file not found: {}", path);
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_NOT_FOUND, "file.not_found");
             return;
         }
 
@@ -126,6 +131,24 @@ public class FileManagerController {
         fileManagerService.writeFileToResponseWithRange(path, previewInfo, response);
     }
 
+    /**
+     * 图片缩略图（平铺视图的卡片用）。格式不支持/超出解码上限回 415，
+     * 前端收到失败后自己回退到 /file/preview 原图乃至图标，所以这里只要求能认出 msgKey。
+     */
+    @GetMapping("/thumbnail")
+    @FilePermission(value = FilePermissionEnum.READ, rejectKey = "file.read_permission_denied")
+    public void previewThumbnail(@RequestParam("path") String path,
+                                 @RequestParam(value = "size", required = false) Integer size,
+                                 HttpServletRequest request, HttpServletResponse response) {
+        if (!fileManagerService.isFile(path)) {
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_NOT_FOUND, "file.not_found");
+            return;
+        }
+        if (!thumbnailService.writeThumbnail(path, size, request, response)) {
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE, "file.thumbnail_unsupported");
+        }
+    }
+
     @GetMapping("/download/file")
     @FilePermission(value = FilePermissionEnum.DOWNLOAD, rejectKey = "file.download_permission_denied")
     public void downloadFile(@RequestParam("path") String path,
@@ -133,7 +156,7 @@ public class FileManagerController {
         FileManagerService.DownloadInfo downloadInfo = fileManagerService.getDownloadInfo(path);
 
         if (!downloadInfo.isExists()) {
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_NOT_FOUND, "file.not_found");
             return;
         }
 
@@ -146,23 +169,23 @@ public class FileManagerController {
                                       HttpServletRequest request, HttpServletResponse response) throws Exception {
         String sourcePath = downloadTaskService.getSourcePath(taskId);
         if (sourcePath == null) {
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_NOT_FOUND, "download.task_not_found");
             return;
         }
 
         if (!filePermissionService.checkPermission(sourcePath, FilePermissionEnum.DOWNLOAD.getMask())) {
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_FORBIDDEN, "file.dir_download_permission_denied");
             return;
         }
 
         String outputPath = downloadTaskService.getOutputPath(taskId);
         if (StringUtils.isBlank(outputPath)) {
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_NOT_FOUND, "download.task_not_ready");
             return;
         }
         FileManagerService.DownloadInfo downloadInfo = fileManagerService.getTaskDownloadInfo(outputPath);
         if (downloadInfo == null || !downloadInfo.isExists()) {
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_NOT_FOUND, "download.task_file_cleaned");
             return;
         }
 

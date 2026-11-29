@@ -78,7 +78,7 @@
         .filter-checkbox { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: var(--text-secondary); }
         .filter-checkbox input { width: 16px; height: 16px; cursor: pointer; }
         .sort-info { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-secondary); font-size: 13px; }
-        .sort-info #currentSortField { font-weight: 500; color: var(--text-primary); }
+        .sort-field-select { border: none; background: transparent; font: inherit; font-weight: 500; color: var(--text-primary); cursor: pointer; outline: none; padding: 0; }
         .sort-toggle { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: var(--hover-bg); border: none; border-radius: 4px; cursor: pointer; color: var(--primary-color); transition: all 0.2s; }
         .sort-toggle:hover { background: var(--primary-color); color: white; }
         .search-box { position: relative; display: flex; align-items: center; }
@@ -109,7 +109,7 @@
         .file-table tbody tr { transition: background 0.2s; }
         .file-table tbody tr:hover { background: var(--hover-bg); }
         .file-name { display: flex; align-items: center; gap: 12px; cursor: pointer; color: var(--primary-color); width: 100%; overflow: hidden; padding: 4px 0; }
-        .file-name .icon-wrapper { flex-shrink: 0; width: 40px; display: flex; align-items: center; justify-content: center; }
+        .file-name .icon-wrapper { flex-shrink: 0; width: 40px; display: flex; align-items: center; justify-content: center; position: relative; }
         .file-name .name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
         .file-name:hover { opacity: 0.8; }
         .file-icon { font-size: 22px; display: flex; align-items: center; justify-content: center; }
@@ -121,7 +121,12 @@
         .type-audio .file-icon { color: var(--icon-audio); }
         .type-pdf .file-icon { color: var(--icon-document); }
         .type-text .file-icon { color: var(--icon-code); }
+        .type-code .file-icon { color: var(--icon-code); }
         .type-archive .file-icon { color: var(--icon-archive); }
+        .type-document .file-icon { color: var(--icon-document); }
+        .type-spreadsheet .file-icon { color: #16a34a; }
+        .type-presentation .file-icon { color: #ea580c; }
+        .type-font .file-icon { color: #0ea5e9; }
         .type-other .file-icon { color: var(--icon-other); }
         .size-text { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
         .view-toggle { display: flex; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
@@ -135,12 +140,15 @@
         .file-card:hover { background: var(--hover-bg); border-color: var(--primary-color); outline-color: var(--primary-color); }
         .file-card.selected { background: rgba(99, 102, 241, 0.12); border-color: var(--primary-color); outline-color: var(--primary-color); }
         .file-card .card-icon-area { display: flex; align-items: center; justify-content: center; padding: 14px 12px 8px; }
-        .file-card .card-icon-area .icon-wrapper { display: flex; align-items: center; justify-content: center; }
-        .file-card.type-directory .card-icon-area .icon-wrapper { width: 64px; height: 64px; }
-        .file-card.type-file .card-icon-area .icon-wrapper { width: 48px; height: 48px; }
+        .file-card .card-icon-area .icon-wrapper { display: flex; align-items: center; justify-content: center; position: relative; }
+        /* 平铺视图是"看内容"的场景：图标框放大到 72px，字形 44px（目录是 svg 撑满框），缩略图随框同步放大 */
+        .file-card .file-icon { font-size: 44px; }
+        .file-card.type-directory .card-icon-area .icon-wrapper { width: 72px; height: 72px; }
+        .file-card.type-file .card-icon-area .icon-wrapper { width: 72px; height: 72px; }
+        /* 缩略图覆盖层（列表与网格共用）：绝对定位铺满 icon-wrapper，不参与布局；加载失败时移除，露出垫在下面的图标 */
+        .icon-wrapper .card-thumb { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: var(--hover-bg); }
         .file-card .card-info { padding: 0 10px 10px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
         .file-card .card-name { font-size: 12px; color: var(--text-primary); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
-        .file-card .card-meta { font-size: 11px; color: var(--text-muted); display: flex; flex-direction: column; gap: 1px; }
         .file-card .card-actions { display: none; position: absolute; top: 4px; right: 4px; gap: 2px; z-index: 5; }
         .file-card:hover .card-actions { display: flex; }
         .file-card .card-action-btn { width: 28px; height: 28px; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all 0.2s; background: var(--card-bg); color: var(--text-secondary); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
@@ -176,6 +184,37 @@
         .preview-modal.fullscreen .preview-text { border-radius: 0; max-width: 100%; max-height: 100vh; height: 100vh; border: none; }
         .preview-pdf { width: 90vw; height: 85vh; min-height: 400px; max-height: 100vh; border: none; border-radius: 8px; }
         .preview-modal.fullscreen .preview-pdf { width: 100%; height: 100vh; border-radius: 0; }
+        /* 预览：上一个/下一个 + 底部文件名信息条 */
+        .preview-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: none; background: rgba(255,255,255,0.15); color: #fff; font-size: 22px; cursor: pointer; display: none; align-items: center; justify-content: center; z-index: 1002; transition: background 0.2s; }
+        .preview-nav.visible { display: flex; }
+        .preview-nav:hover { background: rgba(255,255,255,0.3); }
+        .preview-nav.prev { left: 20px; }
+        .preview-nav.next { right: 20px; }
+        .preview-info { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: none; max-width: 80vw; align-items: center; gap: 12px; padding: 8px 18px; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 13px; z-index: 1002; }
+        .preview-info.visible { display: flex; }
+        .preview-info .preview-fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .preview-info .preview-fsize, .preview-info .preview-counter { color: rgba(255,255,255,0.72); white-space: nowrap; }
+        .preview-note { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); max-width: 70vw; padding: 6px 16px; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 12px; z-index: 1002; }
+        /* markdown 预览（marked 渲染 + DOMPurify 净化），配色跟随主题变量 */
+        .markdown-body { background: var(--bg-color); color: var(--text-primary); padding: 24px 30px; border-radius: 8px; max-width: 90vw; min-height: 200px; max-height: 85vh; overflow: auto; font-size: 15px; line-height: 1.7; word-wrap: break-word; }
+        .preview-modal.fullscreen .markdown-body { border-radius: 0; max-width: 100%; max-height: 100vh; height: 100vh; }
+        .markdown-body > *:first-child { margin-top: 0; }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { margin: 1.2em 0 0.6em; line-height: 1.3; font-weight: 600; }
+        .markdown-body h1 { font-size: 1.7em; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
+        .markdown-body h2 { font-size: 1.4em; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
+        .markdown-body h3 { font-size: 1.15em; }
+        .markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body table, .markdown-body blockquote { margin: 0 0 1em; }
+        .markdown-body ul, .markdown-body ol { padding-left: 1.6em; }
+        .markdown-body code { background: var(--hover-bg); padding: 2px 5px; border-radius: 4px; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-size: 0.9em; }
+        .markdown-body pre { background: var(--hover-bg); padding: 14px 16px; border-radius: 8px; overflow: auto; }
+        .markdown-body pre code { background: none; padding: 0; font-size: 13px; line-height: 1.55; }
+        .markdown-body blockquote { padding-left: 14px; border-left: 3px solid var(--border-color); color: var(--text-secondary); }
+        .markdown-body table { border-collapse: collapse; display: block; overflow: auto; }
+        .markdown-body th, .markdown-body td { border: 1px solid var(--border-color); padding: 6px 12px; }
+        .markdown-body th { background: var(--hover-bg); }
+        .markdown-body img { max-width: 100%; }
+        .markdown-body a { color: var(--primary-color); }
+        .markdown-body hr { border: none; border-top: 1px solid var(--border-color); margin: 1.5em 0; }
         .confirm-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
         .confirm-modal.active { display: flex; animation: modalFadeIn 0.2s ease; }
         .confirm-dialog { animation: modalSlideUp 0.25s ease; }
@@ -212,10 +251,15 @@
         .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--primary-color); border-radius: 50%; border-top-color: transparent; animation: spin 0.8s linear infinite; margin-right: 6px; will-change: transform; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes deleteProgressIndeterminate { 0% { left: -30%; } 100% { left: 100%; } }
-        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.85); z-index: 1500; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
-        .loading-overlay.active { display: flex; }
-        .loading-spinner { width: 48px; height: 48px; border: 4px solid var(--border-color); border-top-color: var(--primary-color); border-radius: 50%; animation: spin 0.8s linear infinite; }
-        .loading-text { color: var(--text-secondary); font-size: 14px; }
+        /* 切目录时的加载反馈：顶部不确定进度条 + 列表区变淡。
+           不用整屏白色遮罩：既会挡住操作，也会在深色主题下闪一下白。 */
+        .dir-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1600; opacity: 0; transition: opacity 0.15s ease; pointer-events: none; overflow: hidden; }
+        .dir-progress.active { opacity: 1; }
+        .dir-progress::after { content: ''; position: absolute; top: 0; left: -40%; width: 40%; height: 100%; background: var(--primary-gradient); box-shadow: 0 0 8px rgba(99,102,241,0.55); animation: dirProgressSlide 1.1s ease-in-out infinite; }
+        @keyframes dirProgressSlide { 0% { left: -40%; } 100% { left: 100%; } }
+        .file-view-wrapper { transition: opacity 0.15s ease; }
+        .file-view-wrapper.loading { opacity: 0.45; pointer-events: none; }
+        .toolbar-btn-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--primary-color); color: #fff; font-size: 11px; line-height: 1; margin-left: 4px; }
         @media (max-width: 1280px) { .file-name { max-width: 200px; } }
         @media (max-width: 1080px) { :root { --sidebar-width: 180px; } .toolbar-group { padding-right: 10px; } .file-table th, .file-table td { padding: 12px 14px; } }
         @media (max-width: 720px) { :root { --sidebar-width: 160px; --sidebar-collapsed-width: 0px; } .header { padding: 0 15px; } .header h1 { font-size: 16px; } .sidebar { position: absolute; z-index: 90; height: calc(100% - var(--header-height)); box-shadow: 2px 0 12px rgba(0,0,0,0.1); } .sidebar.collapsed { width: 0; border-right: none; opacity: 0; } .toolbar { padding: 10px 15px; gap: 8px; } .btn { padding: 6px 12px; font-size: 12px; } .breadcrumb-container { padding: 10px 15px; } }
@@ -366,6 +410,7 @@
     </style>
 </head>
 <body>
+    <div class="dir-progress" id="dirProgress"></div>
     <div class="app-container">
         <div class="header">
             <div class="header-left"><button class="sidebar-toggle" onclick="toggleSidebar()" data-i18n="fm.toggle_sidebar" data-i18n-attr="title" title=""><i class="bi bi-list"></i></button><h1 data-i18n="fm.page_title"></h1></div>
@@ -392,12 +437,12 @@
                     <div class="toolbar">
                         <div class="toolbar-group"><button class="btn btn-secondary" onclick="goUp()"><i class="bi bi-arrow-up"></i> <span data-i18n="fm.go_up"></span></button><button class="btn btn-secondary" onclick="refresh()"><i class="bi bi-arrow-clockwise"></i> <span data-i18n="fm.refresh"></span></button><button class="btn btn-secondary" onclick="showCreateFolderModal()" id="createFolderBtn" style="display:none"><i class="bi bi-folder-plus"></i> <span data-i18n="fm.create_folder"></span></button></div>
                         <div class="toolbar-group"><label class="filter-checkbox"><input type="checkbox" id="showHidden" onchange="applyFilters()"><span data-i18n="fm.show_hidden"></span></label></div>
-                        <div class="toolbar-group"><div class="sort-info"><span id="currentSortField" data-i18n="fm.sort_name"></span><button class="sort-toggle" id="sortOrderBtn" onclick="toggleSortOrder()" title="" data-i18n="fm.toggle_sort" data-i18n-attr="title"><i class="bi bi-sort-down"></i></button></div></div>
+                        <div class="toolbar-group"><div class="sort-info"><select id="sortFieldSelect" class="sort-field-select" onchange="sortBy(this.value)"></select><button class="sort-toggle" id="sortOrderBtn" onclick="toggleSortOrder()" title="" data-i18n="fm.toggle_sort" data-i18n-attr="title"><i class="bi bi-sort-down"></i></button></div></div>
                         <div class="toolbar-group"><div class="search-box" id="searchBox"><i class="bi bi-search search-icon"></i><input type="text" id="searchInput" data-i18n="fm.search_placeholder" data-i18n-attr="placeholder" placeholder="" oninput="handleSearch()" onkeydown="handleSearchKeydown(event)"><button class="clear-btn" onclick="clearSearch()"><i class="bi bi-x-lg"></i></button></div></div>
                         <div class="toolbar-group"><div class="view-toggle"><button class="view-toggle-btn active" id="viewListBtn" onclick="setView('list')"><i class="bi bi-list-ul"></i> <span data-i18n="fm.view_list"></span></button><button class="view-toggle-btn" id="viewGridBtn" onclick="setView('grid')"><i class="bi bi-grid-fill"></i> <span data-i18n="fm.view_grid"></span></button></div></div>
 <div class="toolbar-group"><button class="btn btn-primary" onclick="showUploadModal()" id="uploadToolbarBtn"><i class="bi bi-upload"></i> <span data-i18n="fm.upload"></span> <span class="toolbar-badge" id="uploadToolbarBadge" style="display:none">0</span></button></div>
-                           <div class="toolbar-group"><button class="btn btn-secondary" onclick="showTasks()"><i class="bi bi-list-task"></i> <span data-i18n="fm.download_tasks"></span></button></div>
-                     </div>
+                           <div class="toolbar-group"><button class="btn btn-secondary" onclick="showTasks()" id="taskToolbarBtn"><i class="bi bi-list-task"></i><span data-i18n="fm.download_tasks"></span><span class="toolbar-btn-badge" id="taskToolbarBadge" style="display:none">0</span></button></div>
+                    </div>
                 </div>
                 <div class="file-view-wrapper">
                     <div class="file-table-container view-list" id="tableViewContainer">
@@ -412,13 +457,12 @@
             </div>
         </div>
     </div>
-    <div class="preview-modal" id="previewModal"><button class="preview-fullscreen-btn" id="previewFullscreenBtn" onclick="togglePreviewFullscreen()" title="" data-i18n="fm.preview_fullscreen" data-i18n-attr="title"><i class="bi bi-fullscreen"></i></button><button class="preview-close" onclick="closePreview()"><i class="bi bi-x-lg"></i></button><div class="preview-content" id="previewContent"></div></div>
+    <div class="preview-modal" id="previewModal"><button class="preview-fullscreen-btn" id="previewFullscreenBtn" onclick="togglePreviewFullscreen()" title="" data-i18n="fm.preview_fullscreen" data-i18n-attr="title"><i class="bi bi-fullscreen"></i></button><button class="preview-close" onclick="closePreview()"><i class="bi bi-x-lg"></i></button><button class="preview-nav prev" id="previewPrevBtn" onclick="previewPrev()" title="" data-i18n="fm.preview_prev" data-i18n-attr="title"><i class="bi bi-chevron-left"></i></button><button class="preview-nav next" id="previewNextBtn" onclick="previewNext()" title="" data-i18n="fm.preview_next" data-i18n-attr="title"><i class="bi bi-chevron-right"></i></button><div class="preview-info" id="previewInfo"><span class="preview-fname" id="previewFileName"></span><span class="preview-fsize" id="previewFileSize"></span><span class="preview-counter" id="previewCounter"></span></div><div class="preview-content" id="previewContent"></div></div>
     <div class="confirm-modal" id="confirmModal"><div class="confirm-dialog"><h3><i class="bi bi-exclamation-triangle-fill"></i> <span data-i18n="fm.confirm_download_title"></span></h3><p id="confirmMsg" data-i18n="fm.confirm_download_msg"></p><div class="btn-group"><button class="btn btn-cancel" onclick="closeConfirm()" data-i18n="common.cancel"></button><button class="btn btn-confirm" id="confirmBtn" onclick="confirmDownload()" data-i18n="common.confirm"></button></div></div></div>
     <div class="confirm-modal" id="deleteConfirmModal"><div class="confirm-dialog"><span class="warning-icon"><i class="bi bi-exclamation-triangle-fill"></i></span><h3 data-i18n="fm.confirm_delete_title"></h3><p id="deleteConfirmMsg" data-i18n="fm.confirm_delete_file" ></p><div id="directoryWarning" class="directory-warning" style="display:none"><i class="bi bi-folder-x"></i> <span data-i18n="fm.delete_dir_warning"></span></div><div class="btn-group"><button class="btn btn-cancel" onclick="closeDeleteConfirm()" data-i18n="common.cancel"></button><button class="btn btn-confirm" id="deleteConfirmBtn" onclick="confirmDelete()" data-i18n="common.delete"></button></div></div></div>
     <div class="app-modal" id="deleteProgressModal"><div class="modal-dialog"><div class="modal-header"><h3><i class="bi bi-trash3-fill"></i> <span data-i18n="fm.processing"></span></h3></div><div class="modal-body"><div style="text-align:center;padding:20px 0;"><div style="height:8px;background:var(--border-color);border-radius:4px;overflow:hidden;"><div id="deleteProgressFill" style="height:100%;width:30%;background:var(--primary-gradient);border-radius:4px;position:relative;animation:deleteProgressIndeterminate 1.5s ease-in-out infinite;"></div></div></div></div></div></div>
     <div class="app-modal" id="createFolderModal"><div class="modal-dialog create-folder-dialog"><div class="modal-header"><h3><i class="bi bi-folder-plus"></i> <span data-i18n="fm.create_folder_title"></span></h3><button class="modal-close" type="button" onclick="closeCreateFolderModal()" aria-label="Close"><i class="bi bi-x-lg"></i></button></div><div class="modal-body"><div class="form-group"><label id="createFolderLabel" for="createFolderName" data-i18n="fm.folder_name_label"></label><div class="input-wrap"><i class="bi bi-folder2 input-icon"></i><input type="text" class="form-control with-icon" id="createFolderName" placeholder="" onkeydown="handleCreateFolderKeydown(event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><p class="form-hint" data-i18n="fm.folder_name_hint"></p></div></div><div class="modal-footer"><button class="btn btn-cancel" type="button" onclick="closeCreateFolderModal()" data-i18n="common.cancel"></button><button class="btn btn-primary" type="button" onclick="createFolder()" data-i18n="fm.create_folder"></button></div></div></div>
     <div class="task-panel" id="taskPanel"><div class="task-header"><span><i class="bi bi-download"></i> <span data-i18n="fm.task_panel_title"></span></span><button class="task-close" onclick="hideTasks()"><i class="bi bi-x-lg"></i></button></div><div class="task-notice"><i class="bi bi-exclamation-triangle-fill"></i><span data-i18n="fm.task_notice"></span></div><div class="task-list" id="taskList"></div></div>
-    <div class="loading-overlay" id="loadingOverlay"><div class="loading-spinner"></div><div class="loading-text" id="loadingText" data-i18n="common.loading"></div></div>
     <div class="toast" id="toast"></div>
     <div class="upload-modal" id="uploadModal">
         <div class="upload-dialog">
@@ -617,7 +661,10 @@
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof updateLangUI === 'function') updateLangUI();
         });
-          let sessionId = localStorage.getItem('sessionId'), currentPath = '', isRootView = true, pendingDownload = null, taskPollingInterval = null, currentSort = {field:'name',asc:true}, allFiles = [], homePath = '', currentDirPerm = 0, pathPermMap = {};
+          let sessionId = localStorage.getItem('sessionId'), currentPath = '', isRootView = true, pendingDownload = null, currentSort = {field:'name',asc:true}, allFiles = [], homePath = '', currentDirPerm = 0, pathPermMap = {};
+        // 当前实际渲染出来的那批文件（已过滤 + 已排序），预览的"上一个/下一个"以它为准，
+        // 这样用户在搜索框里筛过之后翻页也只会在筛选结果里跳。
+        let visibleFiles = [];
         if (!sessionId) { window.location.href = STATIC_BASE + '/login.html'; }
         function escapeJs(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"'); }
         function getSessionParam() { return 'sessionId=' + encodeURIComponent(sessionId); }
@@ -628,21 +675,41 @@
                 if (e.message === 'User blocked') showBlockedCurrentUserModal();
                 throw e;
             }
-          }
-          async function apiWithTimeout(path, options, timeoutMs = 60000) {
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-              try {
-                  options = options || {};
-                  options.signal = controller.signal;
-                  return await commonApi(path, options);
-              } finally {
-                  clearTimeout(timeoutId);
-              }
-          }
-        function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_blank'); }
-        function showLoading(text) { document.getElementById('loadingText').textContent = text || t('common.loading'); document.getElementById('loadingOverlay').classList.add('active'); }
-        function hideLoading() { document.getElementById('loadingOverlay').classList.remove('active'); }
+        }
+        // commonApi 对"已经有专门提示"的情况是 throw（403 权限弹窗、402 封禁弹窗、7002 参数校验弹窗），
+        // 调用方的 catch 不该再补一句"网络错误"，否则用户会以为是自己网断了。
+        const HANDLED_API_ERROR_MESSAGES = ['No session', 'User blocked', 'Permission denied', 'Validation failed'];
+        function isHandledApiError(err) {
+            return !!(err && HANDLED_API_ERROR_MESSAGES.indexOf(err.message) !== -1);
+        }
+        async function apiWithTimeout(path, options, timeoutMs = 60000) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                options = options || {};
+                options.signal = controller.signal;
+                return await commonApi(path, options);
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_blank'); }
+        // 切目录的加载反馈：请求超过 150ms 才显示进度条，避免本地秒开时闪一下
+        let dirLoadingTimer = null;
+        function showDirLoading() {
+            if (dirLoadingTimer) clearTimeout(dirLoadingTimer);
+            dirLoadingTimer = setTimeout(function() {
+                dirLoadingTimer = null;
+                document.getElementById('dirProgress').classList.add('active');
+                document.querySelector('.file-view-wrapper').classList.add('loading');
+            }, 150);
+        }
+        function hideDirLoading() {
+            if (dirLoadingTimer) { clearTimeout(dirLoadingTimer); dirLoadingTimer = null; }
+            document.getElementById('dirProgress').classList.remove('active');
+            document.querySelector('.file-view-wrapper').classList.remove('loading');
+        }
+
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             sidebar.classList.toggle('collapsed');
@@ -664,6 +731,9 @@
             } catch (err) { console.error('Init error:', err); }
             await checkUserPermission();
             await loadUploadTasks();
+            // 进页面先静默看一眼下载任务：有打包完成待取件的直接在工具栏按钮上给角标，
+            // 顺便把"页面打开前就已完成"的任务记为已看过，避免刷新后补一发过期的完成提醒
+            updateTasks({ silent: true, force: true });
             if (lastPath) {
                 await navigateTo(lastPath);
             } else {
@@ -674,7 +744,7 @@
         function renderRootList(roots) {
             const container = document.getElementById('rootList');
             const folderIcon = '<svg viewBox="0 0 64 64" width="20" height="20"><defs><linearGradient id="sfGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:#FFD54F"/><stop offset="100%" style="stop-color:#FFB300"/></linearGradient><linearGradient id="sfTabGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:#FFE082"/><stop offset="100%" style="stop-color:#FFD54F"/></linearGradient></defs><g><path d="M4 16 L24 16 L28 20 L60 20 L60 52 L4 52 Z" fill="url(#sfGrad)"/><path d="M4 16 L24 16 L28 12 L56 12 L56 20 L60 20 Z" fill="url(#sfTabGrad)"/></g></svg>';
-            container.innerHTML = roots.map(root => { var perm = root.filePermission || 0; var lockIcon = hasExecutePermission(perm) ? '' : '<span class="sidebar-lock-icon" title="" data-i18n="fm.toast_no_exec" data-i18n-attr="title"><i class="bi bi-lock-fill"></i></span>'; var protectedIcon = isPathProtected(perm) ? '<span class="sidebar-lock-icon" title="" data-i18n="fm.protected_path" data-i18n-attr="title"><i class="bi bi-shield-lock-fill"></i></span>' : ''; return '<div class="sidebar-item' + (!hasExecutePermission(perm) ? ' sidebar-item-locked' : '') + '" onclick="navigateToRoot(\'' + escapeJs(root.path) + '\', ' + perm + ')"><span class="icon">' + folderIcon + '</span><span class="label">' + escapeHtml(root.path) + '</span>' + protectedIcon + lockIcon + '</div>'; }).join('');
+            container.innerHTML = roots.map(root => { var perm = root.filePermission || 0; var lockIcon = hasExecutePermission(perm) ? '' : '<span class="sidebar-lock-icon" title="" data-i18n="fm.toast_no_exec" data-i18n-attr="title"><i class="bi bi-lock-fill"></i></span>'; var protectedIcon = isPathProtected(perm) ? '<span class="sidebar-lock-icon" title="" data-i18n="fm.protected_path" data-i18n-attr="title"><i class="bi bi-shield-lock-fill"></i></span>' : ''; return '<div class="sidebar-item' + (!hasExecutePermission(perm) ? ' sidebar-item-locked' : '') + '" onclick="navigateToRoot(\'' + escapeAttr(escapeJs(root.path)) + '\', ' + perm + ')"><span class="icon">' + folderIcon + '</span><span class="label">' + escapeHtml(root.path) + '</span>' + protectedIcon + lockIcon + '</div>'; }).join('');
         }
         function navigateToRoot(path, perm) {
             if (!hasExecutePermission(perm)) {
@@ -684,16 +754,39 @@
             currentDirPerm = perm;
             navigateTo(path, perm);
         }
+        // 目录请求竞态防护：快速连续切目录时，后发先至的旧响应会把新目录的内容盖掉
+        // （表现为面包屑已经是 A 目录，列表却还在 B 目录）。每次请求领一个自增序号，
+        // 回来时序号不是最新就直接丢弃，同时用 AbortController 取消上一个在途请求。
+        let listRequestSeq = 0, listRequestController = null;
+        function abortPendingListRequest() {
+            if (listRequestController) {
+                try { listRequestController.abort(); } catch (e) { /* 忽略 */ }
+                listRequestController = null;
+            }
+        }
         async function showRoot() {
             isRootView = true; currentPath = '';
+            listRequestSeq++;
+            abortPendingListRequest();
+            hideDirLoading();
             document.getElementById('breadcrumb').innerHTML = '<span class="breadcrumb-current">' + t('fm.my_computer') + '</span>';
+            const token = listRequestSeq;
             try {
                 const result = await api('/file/roots');
-                if (result.success) { renderRoots(result.data); } else { showToast(t('fm.toast_root_fail') + ': ' + result.msg, 'error'); }
-            } catch (err) { console.error('Root directories error:', err); showToast(t('fm.toast_root_fail'), 'error'); }
+                if (token !== listRequestSeq) return;
+                if (result.success) { renderRoots(result.data); } else { showToast(t('fm.toast_root_fail') + errorSuffix(result), 'error'); }
+            } catch (err) {
+                if (token !== listRequestSeq) return;
+                if (isHandledApiError(err)) return;
+                console.error('Root directories error:', err);
+                showToast(t('fm.toast_root_fail'), 'error');
+            }
         }
              function renderRoots(roots) {
             const tbody = document.getElementById('fileList'), emptyState = document.getElementById('emptyState');
+            // 预览翻页以 visibleFiles 为准，回到根视图必须清掉上一个目录的残留，
+            // 否则"上一个/下一个"会翻到已经不在这屏里的文件
+            visibleFiles = [];
             if (!roots || roots.length === 0) { tbody.innerHTML = ''; emptyState.style.display = 'block'; return; }
             emptyState.style.display = 'none';
             allFiles = roots.map(function(r) { r = Object.assign({}, r); r.name = r.path || r.name || ''; return r; });
@@ -705,8 +798,16 @@
             currentPath = path; isRootView = false;
             currentDirPerm = perm !== undefined && perm !== null ? perm : (pathPermMap[path] || 0);
             updateBreadcrumb(path);
+            const token = ++listRequestSeq;
+            abortPendingListRequest();
+            const controller = new AbortController();
+            listRequestController = controller;
+            showDirLoading();
             try {
-                const result = await api('/file/list?path=' + encodeURIComponent(path));
+                const result = await api('/file/list?path=' + encodeURIComponent(path), { signal: controller.signal });
+                // 请求返回时用户可能已经切到别的目录了，过期响应不能覆盖当前视图
+                if (token !== listRequestSeq) return false;
+                hideDirLoading();
                 if (result.success) {
                     allFiles = result.data;
                     applySorting();
@@ -714,7 +815,8 @@
                         try {
                             const permResult = await api('/file/permission/check?path=' + encodeURIComponent(path));
                             if (permResult.success) currentDirPerm = permResult.data || 0;
-                        } catch (e) { /* ignore */ }
+                        } catch (e) { /* 权限查询失败不影响列表展示 */ }
+                        if (token !== listRequestSeq) return false;
                     }
                     pathPermMap[path] = currentDirPerm;
                     if (Object.keys(pathPermMap).length > 200) { var keys = Object.keys(pathPermMap); for (var ki = 0; ki < 50; ki++) delete pathPermMap[keys[ki]]; }
@@ -723,9 +825,19 @@
                     return true;
                 }
                 else if (result.code === 404) { await showRoot(); return false; }
-                else if (result.code === 403) { showToast(t('fm.toast_no_access'), 'error'); await showRoot(); return false; }
-                else { showToast(t('fm.toast_list_fail') + ': ' + (result.msg || ''), 'error'); return false; }
-            } catch (err) { console.error('Navigate error:', err); showToast(t('fm.toast_net_error'), 'error'); return false; }
+                // 没有 403 分支：权限切面拒绝时 commonApi 会 throw（并已弹出权限说明），到不了这里
+                else { showToast(t('fm.toast_list_fail') + errorSuffix(result), 'error'); return false; }
+            } catch (err) {
+                // 被更晚发出的目录请求主动取消：静默丢弃，新请求会负责恢复界面
+                if (err && err.name === 'AbortError') return false;
+                if (token !== listRequestSeq) return false;
+                hideDirLoading();
+                // 权限/封禁/参数校验已经各自弹过窗了，不要再报"网络错误"
+                if (isHandledApiError(err)) return false;
+                console.error('Navigate error:', err);
+                showToast(t('fm.toast_net_error'), 'error');
+                return false;
+            }
         }
         function navigateToHome() { if (homePath) { navigateTo(homePath); } else { showToast(t('fm.toast_no_home'), 'error'); } }
         function updateBreadcrumb(path) {
@@ -744,24 +856,24 @@
                 if (index === 0 && part.match(/^[A-Za-z]:$/)) {
                     current = part + '\\';
                     var perm = pathPermMap[current] || 0;
-                    html += '<span class="breadcrumb-separator">\\</span><span class="breadcrumb-item" onclick="navigateTo(\'' + escapeJs(current) + '\',' + perm + ')" title="' + part + '">' + part + '</span>';
+                    html += '<span class="breadcrumb-separator">\\</span><span class="breadcrumb-item" onclick="navigateTo(\'' + escapeAttr(escapeJs(current)) + '\',' + perm + ')" title="' + escapeAttr(part) + '">' + escapeAttr(part) + '</span>';
                 } else {
                     if (isWindowsPath) {
                         current = current ? current + part : part;
                         if (index < parts.length - 1) {
                             current += '\\';
                             perm = pathPermMap[current] || 0;
-                            html += '<span class="breadcrumb-separator">\\</span><span class="breadcrumb-item" onclick="navigateTo(\'' + escapeJs(current) + '\',' + perm + ')" title="' + part + '">' + part + '</span>';
+                            html += '<span class="breadcrumb-separator">\\</span><span class="breadcrumb-item" onclick="navigateTo(\'' + escapeAttr(escapeJs(current)) + '\',' + perm + ')" title="' + escapeAttr(part) + '">' + escapeAttr(part) + '</span>';
                         } else {
-                            html += '<span class="breadcrumb-separator">\\</span><span class="breadcrumb-current" title="' + part + '">' + part + '</span>';
+                            html += '<span class="breadcrumb-separator">\\</span><span class="breadcrumb-current" title="' + escapeAttr(part) + '">' + escapeAttr(part) + '</span>';
                         }
                     } else {
                         current += '/' + part;
                         if (index === parts.length - 1) {
-                            html += '<span class="breadcrumb-separator">/</span><span class="breadcrumb-current" title="' + part + '">' + part + '</span>';
+                            html += '<span class="breadcrumb-separator">/</span><span class="breadcrumb-current" title="' + escapeAttr(part) + '">' + escapeAttr(part) + '</span>';
                         } else {
                             perm = pathPermMap[current] || 0;
-                            html += '<span class="breadcrumb-separator">/</span><span class="breadcrumb-item" onclick="navigateTo(\'' + escapeJs(current) + '\',' + perm + ')" title="' + part + '">' + part + '</span>';
+                            html += '<span class="breadcrumb-separator">/</span><span class="breadcrumb-item" onclick="navigateTo(\'' + escapeAttr(escapeJs(current)) + '\',' + perm + ')" title="' + escapeAttr(part) + '">' + escapeAttr(part) + '</span>';
                         }
                     }
                 }
@@ -786,12 +898,20 @@
             updateSortIndicators();
         }
         function updateSortIndicators() {
-            const fieldNames = {name: '', size: '', time: ''};
-            document.getElementById('currentSortField').textContent = fieldNames[currentSort.field] || currentSort.field;
+            // 排序字段可选项（网格视图没有可点的表头，工具栏下拉对两种视图都生效）；onLangChange 会重进这里，切语言时文案同步
+            const fieldNames = { name: 'fm.sort_name', size: 'fm.sort_size', time: 'fm.sort_time', type: 'fm.sort_type' };
+            const select = document.getElementById('sortFieldSelect');
+            if (select) {
+                const options = Object.keys(fieldNames).map(function (field) {
+                    return '<option value="' + field + '">' + escapeAttr(t(fieldNames[field])) + '</option>';
+                }).join('');
+                if (select.innerHTML !== options) select.innerHTML = options;
+                select.value = currentSort.field;
+            }
             const sortIcon = document.querySelector('#sortOrderBtn i');
             sortIcon.className = 'bi ' + (currentSort.asc ? 'bi-sort-up' : 'bi-sort-down');
-            
-            ['name', 'size', 'time'].forEach(field => {
+
+            ['name', 'size', 'time', 'type'].forEach(field => {
                 const th = document.getElementById('col-' + field);
                 const icon = document.getElementById('sort-' + field);
                 if (th) {
@@ -820,9 +940,14 @@
                 if (!a.isDirectory && b.isDirectory) return 1;
                 let valA, valB;
                 switch (currentSort.field) {
-                    case 'name': valA = a.name.toLowerCase(); valB = b.name.toLowerCase(); break;
                     case 'size': valA = a.size || 0; valB = b.size || 0; break;
                     case 'time': valA = a.lastModified || 0; valB = b.lastModified || 0; break;
+                    // 类型排序按扩展名（大小写归一）；无扩展名的排最前，同扩展名再按名称，保证结果稳定
+                    case 'type':
+                        valA = extensionOf(a.name || ''); valB = extensionOf(b.name || '');
+                        if (valA === valB) { valA = a.name.toLowerCase(); valB = b.name.toLowerCase(); }
+                        break;
+                    default: valA = a.name.toLowerCase(); valB = b.name.toLowerCase(); break;
                 }
                 if (valA < valB) return currentSort.asc ? -1 : 1;
                 if (valA > valB) return currentSort.asc ? 1 : -1;
@@ -830,11 +955,13 @@
             });
             const emptyState = document.getElementById('emptyState');
             if (files.length === 0) {
+                visibleFiles = [];
                 document.getElementById('fileList').innerHTML = '';
                 document.getElementById('fileGrid').innerHTML = '';
                 emptyState.style.display = 'block';
                 return;
             }
+            visibleFiles = files;
             emptyState.style.display = 'none';
             if (currentView === 'grid') {
                 renderGridView(files);
@@ -851,9 +978,132 @@
                 const isDir = file.isDirectory;
                 const size = file.size || 0;
                 const typeClass = isDir ? 'type-directory' : 'type-file';
-                return '<tr class="' + typeClass + ' type-' + file.type + '"><td><div class="file-name" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" onclick="handleFileClick(this)"><div class="icon-wrapper"><span class="file-icon">' + getFileIcon(file.type, isDir) + '</span></div><span class="name-text" title="' + file.name + '">' + file.name + '</span></div></td><td class="size-text">' + (isDir ? '-' : formatSize(size)) + '</td><td class="time-text">' + new Date(file.lastModified).toLocaleString(getLang() === 'zh' ? 'zh-CN' : 'en-US') + '</td><td><button class="action-btn action-btn-download" data-path="' + encodedPath + '" data-isdir="' + isDir + '" data-size="' + size + '" onclick="handleDownloadClick(this)"><span data-i18n="fm.perm_download"></span></button><button class="action-btn action-btn-delete" data-path="' + encodedPath + '" data-isdir="' + isDir + '" onclick="handleDeleteClick(this)"><span data-i18n="fm.perm_delete"></span></button></td></tr>';
+                return '<tr class="' + typeClass + ' type-' + file.type + '"><td><div class="file-name" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" onclick="handleFileClick(this)"><div class="icon-wrapper"><span class="file-icon">' + getDetailedFileIcon(file, isDir) + '</span>' + thumbOverlayHtml(file) + '</div><span class="name-text" title="' + escapeAttr(file.name) + '">' + escapeAttr(file.name) + '</span></div></td><td class="size-text">' + (isDir ? '-' : formatSize(size)) + '</td><td class="time-text">' + new Date(file.lastModified).toLocaleString(getLang() === 'zh' ? 'zh-CN' : 'en-US') + '</td><td><button class="action-btn action-btn-download" data-path="' + encodedPath + '" data-isdir="' + isDir + '" data-size="' + size + '" onclick="handleDownloadClick(this)"><span data-i18n="fm.perm_download"></span></button><button class="action-btn action-btn-delete" data-path="' + encodedPath + '" data-isdir="' + isDir + '" onclick="handleDeleteClick(this)"><span data-i18n="fm.perm_delete"></span></button></td></tr>';
             }).join('');
+            observeCardThumbs(tbody);
             if (typeof applyI18n === 'function') applyI18n();
+        }
+        // 缩略图覆盖层（列表与网格共用，绝对定位盖在图标上，失败即移除露出图标）：
+        // 图片：后端 ImageIO 能解的格式（见 ThumbnailServiceImpl）走 /file/thumbnail 拿降采样小图，svg/webp 等解不了的直接用 /file/preview 原图；
+        // 视频：浏览器自己向 /file/preview（支持 Range）取一帧画进 canvas，服务端零依赖、不引入 ffmpeg
+        const THUMBNAIL_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp'];
+        // 只对浏览器大概率能直接播的容器格式尝试取帧；avi/mkv/flv 这类保持图标，不做无谓探测
+        const VIDEO_THUMB_MIME_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
+        function thumbOverlayHtml(file) {
+            const encodedPath = encodeURIComponent(file.path);
+            const previewSrc = API_BASE + '/file/preview?path=' + encodedPath + '&' + getSessionParam();
+            if (file.type === 'video') {
+                if (VIDEO_THUMB_MIME_TYPES.indexOf(file.mimeType || '') === -1) return '';
+                return '<canvas class="card-thumb card-thumb-video" width="256" height="256" data-video-src="' + escapeAttr(previewSrc) + '"></canvas>';
+            }
+            if (file.type !== 'image') return '';
+            const useThumbnail = THUMBNAIL_MIME_TYPES.indexOf(file.mimeType || '') !== -1;
+            const src = useThumbnail ? API_BASE + '/file/thumbnail?path=' + encodedPath + '&' + getSessionParam() : previewSrc;
+            // data-fallback 表示已到最后一站（用的就是原图），再失败只能删图；缩略图失败则先退原图试一次
+            // 只写 data-src 不写 src：等卡片真正接近可视区再由 observeCardThumbs 挂上，避免大目录一次性发几十个缩略图请求
+            return '<img class="card-thumb" draggable="false" decoding="async" alt="" data-src="' + escapeAttr(src) +
+                '" data-preview-src="' + escapeAttr(previewSrc) + '"' + (useThumbnail ? '' : ' data-fallback="1"') +
+                ' onerror="onCardThumbError(this)">';
+        }
+        function cardIconAreaHtml(file, isDir) {
+            const iconHtml = '<div class="icon-wrapper"><span class="file-icon">' + getDetailedFileIcon(file, isDir) + '</span>';
+            return '<div class="card-icon-area">' + iconHtml + (isDir ? '' : thumbOverlayHtml(file)) + '</div></div>';
+        }
+        function onCardThumbError(img) {
+            if (img.dataset.fallback) { img.remove(); return; }
+            img.dataset.fallback = '1';
+            img.src = img.dataset.previewSrc;
+        }
+        // 视频取帧：隐藏的 <video> 向 /file/preview（支持 Range）拉到 ~1s 处 seeked 后画进 canvas，
+        // 全程浏览器解码，服务端不需要 ffmpeg；取不到帧（坏文件/浏览器解不了/超时）就把 canvas 撤掉露出图标。
+        // 同一时刻最多 2 条在取：每条都是带 Range 的真实下载，别让满屏网格同时挂十几个视频流
+        const VIDEO_THUMB_CONCURRENCY = 2;
+        const VIDEO_THUMB_TIMEOUT_MS = 8000;
+        const videoThumbQueue = [];
+        let videoThumbActive = 0;
+        function captureVideoThumb(canvas) {
+            videoThumbQueue.push(canvas);
+            pumpVideoThumbQueue();
+        }
+        function pumpVideoThumbQueue() {
+            while (videoThumbActive < VIDEO_THUMB_CONCURRENCY) {
+                const canvas = videoThumbQueue.shift();
+                if (!canvas) return;
+                if (!canvas.isConnected) continue; // 排队期间切了目录，这张作废
+                videoThumbActive++;
+                captureOneVideoThumb(canvas, function () { videoThumbActive--; pumpVideoThumbQueue(); });
+            }
+        }
+        function captureOneVideoThumb(canvas, done) {
+            const video = document.createElement('video');
+            video.muted = true;
+            video.preload = 'metadata';
+            let settled = false;
+            const finish = function (ok) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                // 必须先把帧画走再释放元素：removeAttribute+load 会把 videoWidth/当前帧清零，先释放就永远画不出来
+                if (ok && canvas.isConnected) {
+                    const vw = video.videoWidth;
+                    const vh = video.videoHeight;
+                    if (vw > 0 && vh > 0) {
+                        canvas.width = 256;
+                        canvas.height = Math.max(1, Math.round(256 * vh / vw));
+                        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                    } else {
+                        ok = false;
+                    }
+                }
+                video.onloadeddata = video.onerror = null;
+                video.removeAttribute('src');
+                video.load(); // 断开媒体下载、释放已缓冲数据
+                if (!ok && canvas.isConnected) canvas.remove();
+                done();
+            };
+            const timer = setTimeout(function () { finish(false); }, VIDEO_THUMB_TIMEOUT_MS);
+            video.addEventListener('seeked', function () { finish(true); }, { once: true });
+            video.onloadeddata = function () {
+                const d = video.duration;
+                if (isFinite(d) && d > 0) {
+                    // 开头常有黑场/淡入，取 1s；短片取不到就退到 10% 处
+                    video.currentTime = Math.min(1, d * 0.1);
+                } else {
+                    finish(true); // 拿不到时长不折腾，直接用已就绪的首帧
+                }
+            };
+            video.onerror = function () { finish(false); };
+            video.src = canvas.dataset.videoSrc;
+        }
+        // 缩略图按需加载（网格与列表共用）：进入可视区（提前 200px 预热）才把 data-src 挂到 src / 触发视频取帧；
+        // 挂过就解除观察，滚动回来直接用浏览器缓存里的那份（ETag + max-age 一周，见 ThumbnailServiceImpl），不重发请求。
+        // 不用 loading="lazy" 是因为加载时机完全交给浏览器、快滚过时也会照发请求，这里由 IO 自己掌握。
+        const cardThumbObserver = typeof IntersectionObserver === 'function'
+            ? new IntersectionObserver(function(entries, observer) {
+                entries.forEach(function(entry) {
+                    const el = entry.target;
+                    if (!entry.isIntersecting) {
+                        // 切目录/切视图重渲染后，被 innerHTML 拆掉的旧卡片会走到这里，顺手解除观察防泄漏
+                        if (!el.isConnected) { observer.unobserve(el); }
+                        return;
+                    }
+                    attachCardThumb(el);
+                    observer.unobserve(el);
+                });
+            }, { rootMargin: '200px' })
+            : null;
+        function attachCardThumb(el) {
+            if (el.tagName === 'CANVAS') { captureVideoThumb(el); }
+            else { el.src = el.dataset.src; }
+        }
+        function observeCardThumbs(container) {
+            const items = container.querySelectorAll('img.card-thumb:not([src]), canvas.card-thumb-video');
+            if (!cardThumbObserver) {
+                // 老浏览器没有 IntersectionObserver：直接全部加载，功能不退化
+                Array.prototype.forEach.call(items, attachCardThumb);
+                return;
+            }
+            Array.prototype.forEach.call(items, function(el) { cardThumbObserver.observe(el); });
         }
         function renderGridView(files) {
             const grid = document.getElementById('fileGrid');
@@ -864,10 +1114,9 @@
                 const isDir = file.isDirectory;
                 const size = file.size || 0;
                 const typeClass = isDir ? 'type-directory' : 'type-file';
-                const sizeText = isDir ? '' : formatSize(size);
-                const timeText = new Date(file.lastModified).toLocaleString(getLang() === 'zh' ? 'zh-CN' : 'en-US');
-                return '<div class="file-card ' + typeClass + ' type-' + file.type + '" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-size="' + size + '" onclick="handleGridClick(this)"><div class="card-actions"><button class="card-action-btn download" onclick="event.stopPropagation();handleGridActionBtn(event,\'download\')"><i class="bi bi-download"></i></button><button class="card-action-btn delete" onclick="event.stopPropagation();handleGridActionBtn(event,\'delete\')"><i class="bi bi-trash3"></i></button></div><div class="card-icon-area"><div class="icon-wrapper"><span class="file-icon">' + getFileIcon(file.type, isDir) + '</span></div></div><div class="card-info"><div class="card-name" title="' + file.name + '">' + file.name + '</div><div class="card-meta"><span>' + sizeText + '</span><span>' + timeText + '</span></div></div></div>';
+                return '<div class="file-card ' + typeClass + ' type-' + file.type + '" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-size="' + size + '" onclick="handleGridClick(this)"><div class="card-actions"><button class="card-action-btn download" onclick="event.stopPropagation();handleGridActionBtn(event,\'download\')"><i class="bi bi-download"></i></button><button class="card-action-btn delete" onclick="event.stopPropagation();handleGridActionBtn(event,\'delete\')"><i class="bi bi-trash3"></i></button></div>' + cardIconAreaHtml(file, isDir) + '<div class="card-info"><div class="card-name" title="' + escapeAttr(file.name) + '">' + escapeAttr(file.name) + '</div></div></div>';
             }).join('');
+            observeCardThumbs(grid);
             if (typeof applyI18n === 'function') applyI18n();
         }
         function handleGridActionBtn(event, action) {
@@ -903,11 +1152,11 @@
                 if (!isPreviewable(mimeType)) {
                     showAlert(t('fm.toast_preview_fail'));
                 } else {
-                    previewFile(path, mimeType);
+                    openPreview(path, mimeType);
                 }
             }
         }
-        let currentView = localStorage.getItem('fileManagerView') || 'list';
+        let currentView = localStorage.getItem('fileManagerView') || 'grid';
         function setView(view) {
             currentView = view;
             localStorage.setItem('fileManagerView', view);
@@ -953,6 +1202,35 @@
             }
             return {image:'<i class="bi bi-images"></i>',video:'<i class="bi bi-camera-video"></i>',audio:'<i class="bi bi-music-note-beamed"></i>',pdf:'<i class="bi bi-file-earmark-pdf-fill"></i>',text:'<i class="bi bi-file-text-fill"></i>',code:'<i class="bi bi-file-code-fill"></i>',archive:'<i class="bi bi-file-zip-fill"></i>',document:'<i class="bi bi-file-earmark-word-fill"></i>',spreadsheet:'<i class="bi bi-file-earmark-excel-fill"></i>',presentation:'<i class="bi bi-file-earmark-ppt-fill"></i>',other:'<i class="bi bi-file-earmark-fill"></i>'}[type] || '<i class="bi bi-file-earmark-fill"></i>';
         }
+        // 细分图标：先按扩展名查 bootstrap-icons 1.11.3 的 bi-filetype-*/专用字形（类名均以 vendor css 实际存在为准），
+        // 查不到再退回按 file.type 的家族图标；颜色仍由 .type-xxx .file-icon 的家族配色决定
+        const EXT_ICONS = {
+            zip:'bi-file-earmark-zip-fill', rar:'bi-file-earmark-zip-fill', '7z':'bi-file-earmark-zip-fill',
+            tar:'bi-file-earmark-zip-fill', gz:'bi-file-earmark-zip-fill', tgz:'bi-file-earmark-zip-fill',
+            bz2:'bi-file-earmark-zip-fill', xz:'bi-file-earmark-zip-fill', zst:'bi-file-earmark-zip-fill', jar:'bi-file-earmark-zip-fill',
+            doc:'bi-filetype-doc', docx:'bi-filetype-docx', odt:'bi-filetype-doc',
+            xls:'bi-filetype-xls', xlsx:'bi-filetype-xlsx', ods:'bi-filetype-xls',
+            ppt:'bi-filetype-ppt', pptx:'bi-filetype-pptx', odp:'bi-filetype-ppt', epub:'bi-book-fill',
+            md:'bi-filetype-md', csv:'bi-filetype-csv', txt:'bi-filetype-txt', log:'bi-filetype-txt',
+            json:'bi-filetype-json', xml:'bi-filetype-xml', yml:'bi-filetype-yml', yaml:'bi-filetype-yml',
+            html:'bi-filetype-html', htm:'bi-filetype-html', css:'bi-filetype-css', scss:'bi-filetype-scss', sass:'bi-filetype-sass',
+            js:'bi-filetype-js', mjs:'bi-filetype-js', cjs:'bi-filetype-js', jsx:'bi-filetype-jsx', tsx:'bi-filetype-tsx',
+            java:'bi-filetype-java', py:'bi-filetype-py', php:'bi-filetype-php', rb:'bi-filetype-rb', cs:'bi-filetype-cs',
+            sh:'bi-filetype-sh', bash:'bi-filetype-sh', sql:'bi-filetype-sql',
+            mp3:'bi-filetype-mp3', wav:'bi-filetype-wav', m4a:'bi-filetype-m4p', aac:'bi-filetype-aac',
+            mp4:'bi-filetype-mp4', mov:'bi-filetype-mov',
+            ttf:'bi-filetype-ttf', otf:'bi-filetype-otf', woff:'bi-filetype-woff', woff2:'bi-filetype-woff',
+            exe:'bi-filetype-exe', msi:'bi-filetype-exe', apk:'bi-file-earmark-arrow-down-fill'
+        };
+        function extensionOf(fileName) {
+            const dot = fileName.lastIndexOf('.');
+            return dot <= 0 || dot === fileName.length - 1 ? '' : fileName.substring(dot + 1).toLowerCase();
+        }
+        function getDetailedFileIcon(file, isDirectory) {
+            const cls = isDirectory ? '' : (EXT_ICONS[extensionOf(file.name || '')] || '');
+            if (cls) return '<i class="bi ' + cls + '"></i>';
+            return getFileIcon(file.type, isDirectory);
+        }
         function formatSize(bytes) { if (bytes < 1024) return bytes + ' B'; if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'; if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB'; return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB'; }
         function goUp() {
             if (isRootView) return;
@@ -979,8 +1257,8 @@
         async function executeDirectoryDownload(path) {
             try {
                 const result = await api('/file/create/download_task', {method:'POST', body:'path=' + encodeURIComponent(path)});
-                if (result.success) { showToast(t('fm.toast_dl_task_created'), 'success'); await updateTasks(); }
-                else { showToast(t('fm.toast_dl_task_fail') + ': ' + (result.msg || ''), 'error'); }
+                if (result.success) { showToast(t('fm.toast_dl_task_created'), 'success'); await watchNewDownloadTask(); }
+                else { showToast(t('fm.toast_dl_task_fail') + errorSuffix(result), 'error'); }
             } catch (err) { console.error('Download error:', err); showToast(t('fm.toast_dl_task_fail') + ': ' + (err.message || ''), 'error'); }
         }
         function handleFileClick(element) {
@@ -999,7 +1277,7 @@
                 if (!isPreviewable(mimeType)) {
                     showAlert(t('fm.toast_preview_fail'));
                 } else {
-                    previewFile(path, mimeType);
+                    openPreview(path, mimeType);
                 }
             }
         }
@@ -1051,6 +1329,7 @@
             if (event.key === 'Enter') {
                 createFolder();
             } else if (event.key === 'Escape') {
+                event.stopPropagation();
                 closeCreateFolderModal();
             }
         }
@@ -1071,7 +1350,7 @@
                     closeCreateFolderModal();
                     refresh();
                 } else {
-                    showToast(result.msg || t('fm.create_folder_failed'), 'error');
+                    showToast(t('fm.create_folder_failed') + errorSuffix(result), 'error');
                 }
             } catch (err) {
                 console.error('Create folder error:', err);
@@ -1090,79 +1369,57 @@
             if (mimeType === 'application/pdf') return true;
             return false;
         }
-        function previewFile(path, mimeType) {
-            const modal = document.getElementById('previewModal'), content = document.getElementById('previewContent');
-            const fullscreenBtn = document.getElementById('previewFullscreenBtn');
-            const encodedPath = encodeURIComponent(path);
-            const previewUrl = API_BASE + '/file/preview?path=' + encodedPath + '&' + getSessionParam();
-            fullscreenBtn.style.display = 'flex';
-            if (mimeType.startsWith('image/')) {
-                content.innerHTML = '<img src="' + previewUrl + '" class="preview-image" onclick="closePreview()" onerror="showImageError()">';
-            } else if (mimeType.startsWith('video/')) {
-                content.innerHTML = '';
-                const video = document.createElement('video');
-                video.controls = true;
-                video.className = 'preview-media';
-                video.preload = 'metadata';
-                video.autoplay = true;
-                video.id = 'previewVideoElement';
-                video.appendChild(document.createTextNode(''));
-                video.dataset.errorHandled = 'false';
-                video.onerror = function() {
-                    if (video.dataset.errorHandled === 'false') {
-                        video.dataset.errorHandled = 'true';
-                        showVideoError(mimeType);
-                    }
-                };
-                video.src = previewUrl;
-                content.appendChild(video);
-                modal.classList.add('active');
-                video.play().catch(function() {});
-                return;
-            } else if (mimeType.startsWith('audio/')) {
-                content.innerHTML = '<audio controls autoplay id="previewAudioElement" style="width:100%;max-width:500px" onerror="showAudioError()"><source src="' + previewUrl + '" type="' + mimeType + '" data-i18n="fm.toast_audio_nosupport"></audio>';
-            } else if (mimeType === 'application/pdf') {
-                content.innerHTML = '<embed src="' + previewUrl + '#toolbar=0&navpanes=0" type="application/pdf" class="preview-pdf" onerror="showPdfError()">';
-            } else if (mimeType.startsWith('text/') || mimeType === 'application/json' || mimeType === 'application/javascript' || mimeType === 'application/xml' || mimeType === 'text/markdown') {
-                fetchTextPreview(previewUrl);
-                return;
-            }
-            modal.classList.add('active');
+        // 预览上下文：支持在当前列表里翻页（← / →）、Esc 或点遮罩关闭、底部显示文件名与大小
+        let previewNavItems = null, previewIndex = -1, previewSeq = 0, currentPreviewPath = '';
+        function openPreview(path, mimeType) {
+            const items = visibleFiles.filter(function(f) { return !f.isDirectory && isPreviewable(f.mimeType); });
+            let index = -1;
+            for (var i = 0; i < items.length; i++) { if (items[i].path === path) { index = i; break; } }
+            previewNavItems = items.length > 1 ? items : null;
+            previewIndex = index;
+            previewFile(path, mimeType);
         }
-        async function fetchTextPreview(url) {
-            const modal = document.getElementById('previewModal');
-            const content = document.getElementById('previewContent');
-            try {
-                const response = await fetch(url);
-                if (!response.ok) throw new Error('');
-                const text = await response.text();
-                const encoded = escapeHtml(text);
-                content.innerHTML = '<pre class="preview-text">' + encoded + '</pre>';
-                modal.classList.add('active');
-            } catch (err) {
-                showAlert(t('fm.toast_text_fail') + ': ' + (err.message || ''));
-            }
+        function previewPrev() { previewStep(-1); }
+        function previewNext() { previewStep(1); }
+        function previewStep(delta) {
+            if (!previewNavItems || previewIndex < 0) return;
+            const next = previewIndex + delta;
+            if (next < 0 || next >= previewNavItems.length) return;
+            previewIndex = next;
+            const item = previewNavItems[previewIndex];
+            previewFile(item.path, item.mimeType);
         }
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+        function updatePreviewInfo() {
+            const info = document.getElementById('previewInfo');
+            const item = previewNavItems && previewIndex >= 0 ? previewNavItems[previewIndex] : null;
+            const name = item && item.name ? item.name : String(currentPreviewPath.split(/[\\/]/).pop() || '');
+            document.getElementById('previewFileName').textContent = name;
+            info.title = name;
+            document.getElementById('previewFileSize').textContent =
+                (item && typeof item.size === 'number') ? formatSize(item.size) : '';
+            const multi = !!(previewNavItems && previewNavItems.length > 1 && previewIndex >= 0);
+            document.getElementById('previewCounter').textContent =
+                multi ? (previewIndex + 1) + ' / ' + previewNavItems.length : '';
+            document.getElementById('previewPrevBtn').classList.toggle('visible', multi && previewIndex > 0);
+            document.getElementById('previewNextBtn').classList.toggle('visible', multi && previewIndex < previewNavItems.length - 1);
+            info.classList.add('visible');
         }
-        function showPdfError() { showAlert(t('fm.toast_pdf_fail')); closePreview(); }
-        function showImageError() { showAlert(t('fm.toast_image_fail')); closePreview(); }
-        function showVideoError(mimeType) {
-            let msg = t('fm.toast_video_fail');
-            if (mimeType === 'video/x-matroska') {
-                msg += t('fm.toast_video_mkv');
-            }
-            showAlert(msg); closePreview();
+        function showPreviewNote(text) {
+            removePreviewNote();
+            const note = document.createElement('div');
+            note.className = 'preview-note';
+            note.id = 'previewNote';
+            note.textContent = text;
+            document.getElementById('previewModal').appendChild(note);
         }
-        function showAudioError() { showAlert(t('fm.toast_audio_fail')); closePreview(); }
-        function closePreview() {
-            exitPreviewFullscreen();
+        function removePreviewNote() {
+            const note = document.getElementById('previewNote');
+            if (note) note.remove();
+        }
+        // 翻页/关闭时停掉在播的音视频并摘掉 error 回调，否则会"一边翻一边出声"或弹过期的错误提示
+        function teardownPreviewMedia() {
             const video = document.getElementById('previewVideoElement');
             if (video) {
-                video.dataset.errorHandled = 'true';
                 video.pause();
                 video.src = '';
                 video.onerror = null;
@@ -1178,6 +1435,198 @@
                 audio.removeAttribute('id');
             }
             document.getElementById('previewContent').innerHTML = '';
+        }
+        function isTextPreview(mimeType) {
+            return mimeType.startsWith('text/') || mimeType === 'application/json'
+                || mimeType === 'application/javascript' || mimeType === 'application/xml';
+        }
+        function previewFile(path, mimeType) {
+            const modal = document.getElementById('previewModal'), content = document.getElementById('previewContent');
+            const fullscreenBtn = document.getElementById('previewFullscreenBtn');
+            const seq = ++previewSeq;
+            teardownPreviewMedia();
+            removePreviewNote();
+            currentPreviewPath = path;
+            const encodedPath = encodeURIComponent(path);
+            const previewUrl = API_BASE + '/file/preview?path=' + encodedPath + '&' + getSessionParam();
+            fullscreenBtn.style.display = 'flex';
+            updatePreviewInfo();
+            if (mimeType.startsWith('image/')) {
+                content.innerHTML = '<img src="' + previewUrl + '" class="preview-image" data-preview-seq="' + seq + '" data-error-kind="image" onclick="closePreview()" onerror="onPreviewMediaError(this)">';
+            } else if (mimeType.startsWith('video/')) {
+                const video = document.createElement('video');
+                video.controls = true;
+                video.className = 'preview-media';
+                video.preload = 'metadata';
+                video.autoplay = true;
+                video.id = 'previewVideoElement';
+                video.appendChild(document.createTextNode(''));
+                video.dataset.previewSeq = String(seq);
+                video.dataset.errorKind = 'video';
+                video.dataset.errorMime = mimeType;
+                video.onerror = function() { onPreviewMediaError(this); };
+                video.src = previewUrl;
+                content.appendChild(video);
+                modal.classList.add('active');
+                video.play().catch(function() {});
+                return;
+            } else if (mimeType.startsWith('audio/')) {
+                content.innerHTML = '<audio controls autoplay id="previewAudioElement" data-preview-seq="' + seq + '" data-error-kind="audio" style="width:100%;max-width:500px" onerror="onPreviewMediaError(this)"><source src="' + previewUrl + '" type="' + mimeType + '" data-i18n="fm.toast_audio_nosupport"></audio>';
+            } else if (mimeType === 'application/pdf') {
+                content.innerHTML = '<embed src="' + previewUrl + '#toolbar=0&navpanes=0" type="application/pdf" class="preview-pdf" data-preview-seq="' + seq + '" data-error-kind="pdf" onerror="onPreviewMediaError(this)">';
+            } else if (isTextPreview(mimeType)) {
+                fetchTextPreview(previewUrl, mimeType, seq);
+                return;
+            }
+            modal.classList.add('active');
+        }
+        // 文本预览的读取上限。必须边读边停：直接 response.text() 会先把整个文件下载进内存再截，
+        // 而这里最常被点开的恰恰是几百 MB 的日志——那种情况下标签页会直接卡死。
+        const TEXT_PREVIEW_BYTE_LIMIT = 200 * 1024;
+        async function readResponseTextCapped(response, limitBytes) {
+            if (!response.body || typeof response.body.getReader !== 'function') {
+                const all = await response.text();
+                return { text: all.slice(0, limitBytes), truncated: all.length > limitBytes };
+            }
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            const parts = [];
+            let received = 0, truncated = false;
+            try {
+                while (true) {
+                    const item = await reader.read();
+                    if (item.done) break;
+                    parts.push(decoder.decode(item.value, { stream: true }));
+                    received += item.value.byteLength;
+                    // 够了就停：服务端对文本类不支持 Range，靠流取消才能不继续传
+                    if (received >= limitBytes) { truncated = true; break; }
+                }
+            } finally {
+                try { await reader.cancel(); } catch (e) { /* 流已结束 */ }
+            }
+            parts.push(decoder.decode());
+            let text = parts.join('');
+            if (text.length > limitBytes) text = text.slice(0, limitBytes);
+            // 截断点常落在多字节字符中间，解码器会补一个 U+FFFD，去掉免得看见乱码方块
+            if (truncated && text.slice(-1) === '\uFFFD') text = text.slice(0, -1);
+            return { text: text, truncated: truncated };
+        }
+        async function fetchTextPreview(url, mimeType, seq) {
+            const modal = document.getElementById('previewModal');
+            const content = document.getElementById('previewContent');
+            const token = seq !== undefined ? seq : previewSeq;
+            try {
+                const response = await fetch(url);
+                if (response.status === 403 || response.status === 404) {
+                    // 预览端点直接写响应流，403/404 的正文就是一个 msgKey，文案由 plainMsg 按当前语言取；
+                    // toast 用 textContent 渲染，直接显示不会引入 HTML 注入
+                    const reason = await response.text().catch(function() { return ''; });
+                    if (token !== previewSeq) return;
+                    showToast(plainMsg(reason, 'fm.toast_preview_fail'), 'error', 6000);
+                    return;
+                }
+                if (!response.ok) throw new Error('');
+                const body = await readResponseTextCapped(response, TEXT_PREVIEW_BYTE_LIMIT);
+                const text = body.text;
+                const truncated = body.truncated;
+                // 用户已经翻到别的文件了，过期响应不再覆盖预览区
+                if (token !== previewSeq) return;
+                let renderedHtml = null;
+                if (isMarkdown(mimeType)) renderedHtml = await renderMarkdown(text);
+                // 加载 markdown 依赖与渲染同样是异步的，期间用户可能已经翻页或关掉了弹窗
+                if (token !== previewSeq) return;
+                if (renderedHtml) {
+                    content.innerHTML = '<div class="markdown-body">' + renderedHtml + '</div>';
+                } else {
+                    content.innerHTML = '<pre class="preview-text">' + escapeHtml(text) + '</pre>';
+                }
+                if (truncated) showPreviewNote(t('fm.preview_truncated', { size: formatSize(TEXT_PREVIEW_BYTE_LIMIT) }));
+                modal.classList.add('active');
+            } catch (err) {
+                if (token !== previewSeq) return;
+                showAlert(t('fm.toast_text_fail') + ': ' + (err.message || ''));
+            }
+        }
+        function isMarkdown(mimeType) {
+            return mimeType === 'text/markdown' || mimeType === 'text/x-markdown';
+        }
+        function loadScript(src) {
+            return new Promise(function(resolve, reject) {
+                if (document.querySelector('script[src="' + src + '"]')) { resolve(); return; }
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = function() { resolve(); };
+                script.onerror = function() { reject(new Error('Failed to load ' + src)); };
+                document.head.appendChild(script);
+            });
+        }
+        // markdown 依赖只在第一次预览 .md 时才拉，避免每次打开文件管理都多下载两个库
+        let markdownLibsPromise = null;
+        function loadMarkdownLibs() {
+            if (!markdownLibsPromise) {
+                markdownLibsPromise = Promise.all([
+                    loadScript(STATIC_BASE + '/vendor/marked.min.js'),
+                    loadScript(STATIC_BASE + '/vendor/purify.min.js')
+                ]);
+                markdownLibsPromise.catch(function() { markdownLibsPromise = null; });
+            }
+            return markdownLibsPromise;
+        }
+        // 返回净化后的 HTML；依赖加载失败或库缺失时返回 null，由调用方回退成纯文本 <pre>
+        async function renderMarkdown(text) {
+            try {
+                await loadMarkdownLibs();
+                if (typeof marked === 'undefined' || typeof DOMPurify === 'undefined') return null;
+                const html = marked.parse(text, { gfm: true, breaks: true });
+                // 文件内容是不可信输入：脚本、事件属性、javascript: 链接一律净化掉（与 chat 模块同一套思路）
+                return DOMPurify.sanitize(html, {
+                    FORBID_TAGS: ['style', 'script', 'link', 'meta', 'base', 'iframe', 'frame',
+                        'frameset', 'object', 'embed', 'noscript', 'noembed', 'applet', 'portal'],
+                    FORBID_ATTR: ['style']
+                });
+            } catch (err) {
+                console.warn('Markdown preview unavailable, falling back to plain text:', err);
+                return null;
+            }
+        }
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        // 预览元素出错的统一入口。关键在 seq 判定：翻页或关闭之后，"上一个"元素迟到的 onerror
+        // 仍会执行（实测脱离 DOM 的元素内联 onerror 照样触发），不判过期的话就会弹一个旧文件的错误，
+        // 同时把用户刚翻到的那个预览关掉。closePreview 会自增 previewSeq，因此关闭后的错误也被吸收。
+        function onPreviewMediaError(element) {
+            const seq = element && element.dataset ? element.dataset.previewSeq : null;
+            if (seq !== null && String(seq) !== String(previewSeq)) return;
+            if (!document.getElementById('previewModal').classList.contains('active')) return;
+            const kind = element && element.dataset ? element.dataset.errorKind : '';
+            if (kind === 'pdf') { showPdfError(); }
+            else if (kind === 'audio') { showAudioError(); }
+            else if (kind === 'video') { showVideoError(element.dataset.errorMime || ''); }
+            else { showImageError(); }
+        }
+        function showPdfError() { showAlert(t('fm.toast_pdf_fail')); closePreview(); }
+        function showImageError() { showAlert(t('fm.toast_image_fail')); closePreview(); }
+        function showVideoError(mimeType) {
+            let msg = t('fm.toast_video_fail');
+            if (mimeType === 'video/x-matroska') {
+                msg += t('fm.toast_video_mkv');
+            }
+            showAlert(msg); closePreview();
+        }
+        function showAudioError() { showAlert(t('fm.toast_audio_fail')); closePreview(); }
+        function closePreview() {
+            exitPreviewFullscreen();
+            // 让在途的文本/markdown 请求作废，否则关闭后它返回时又把弹窗打开
+            previewSeq++;
+            teardownPreviewMedia();
+            removePreviewNote();
+            previewNavItems = null;
+            previewIndex = -1;
+            currentPreviewPath = '';
+            document.getElementById('previewInfo').classList.remove('visible');
             document.getElementById('previewModal').classList.remove('active');
         }
         function togglePreviewFullscreen() {
@@ -1227,42 +1676,74 @@
         function goToUserManagement() { window.open(STATIC_BASE + '/user.html', '_blank'); }
         function showAlert(msg) { showToast(msg, 'error', 3000); }
         let downloadTaskTimer = null;
+        let lastTaskHasPending = false;
+        const TASK_POLL_INTERVAL_MS = 10000;
+        function isTaskPanelOpen() { return document.getElementById('taskPanel').classList.contains('active'); }
         async function showTasks() {
             document.getElementById('taskPanel').classList.add('active');
             startTaskTimer();
-            await updateTasks();
+            lastTaskDataHash = '';   // 面板刚打开，必须强制渲染一次（后台轮询可能已经把 hash 更新了）
+            await updateTasks({ force: true });
         }
         function hideTasks() {
             document.getElementById('taskPanel').classList.remove('active');
-            stopTaskTimer();
+            syncTaskTimer();
+        }
+        function hasPendingTasks(tasks) {
+            return (tasks || []).some(function(task) { return task.status === 'PENDING' || task.status === 'PROCESSING'; });
+        }
+        // 只有在"面板开着"或"还有任务在打包"时才轮询，全部结束后自动停掉，不留常驻定时器
+        function syncTaskTimer(tasks) {
+            if (tasks !== undefined) lastTaskHasPending = hasPendingTasks(tasks);
+            if (isTaskPanelOpen() || lastTaskHasPending) startTaskTimer();
+            else stopTaskTimer();
         }
         function startTaskTimer() {
-            stopTaskTimer();
-            downloadTaskTimer = setInterval(updateTasks, 10000);
+            if (!downloadTaskTimer) downloadTaskTimer = setInterval(pollTasks, TASK_POLL_INTERVAL_MS);
         }
         function stopTaskTimer() {
             if (downloadTaskTimer) { clearInterval(downloadTaskTimer); downloadTaskTimer = null; }
         }
+        async function pollTasks() { await updateTasks({ silent: !isTaskPanelOpen() }); }
+        // 新建打包任务后调用：面板不用打开，后台轮询到完成会主动提醒
+        function watchNewDownloadTask() {
+            maybeRequestNotificationPermission();
+            lastTaskHasPending = true;
+            startTaskTimer();
+            return updateTasks({ silent: true, force: true });
+        }
         let lastTaskUpdateTime = 0;
         let lastTaskDataHash = '';
-        async function updateTasks() {
+        async function updateTasks(options) {
+            options = options || {};
             const now = Date.now();
-            if (now - lastTaskUpdateTime < 500) return;
+            // 节流只给定时器用：面板打开、新建任务、页面初始化这几处必须立刻拿到最新状态
+            if (!options.force && now - lastTaskUpdateTime < 500) return;
             lastTaskUpdateTime = now;
             try {
                 const result = await api('/file/task/list');
                 if (result.success) {
-                    checkTaskCompletion(result.data);
-                    const dataStr = JSON.stringify(result.data || []);
+                    const tasks = result.data || [];
+                    checkTaskCompletion(tasks);
+                    const dataStr = JSON.stringify(tasks);
                     if (dataStr !== lastTaskDataHash) {
                         lastTaskDataHash = dataStr;
-                        renderTasks(result.data);
+                        // 面板没开时不必重绘列表 DOM，但仍要更新角标与提醒
+                        if (isTaskPanelOpen()) renderTasks(tasks);
                     }
-                } else { showToast(t('fm.toast_task_list_fail') + ': ' + (result.msg || ''), 'error'); }
-            } catch (err) { console.error('Task list error:', err); showToast(t('fm.toast_task_list_fail'), 'error'); }
+                    updateTaskBadge(tasks);
+                    syncTaskTimer(tasks);
+                } else if (!options.silent) {
+                    showToast(t('fm.toast_task_list_fail') + errorSuffix(result), 'error');
+                }
+            } catch (err) {
+                console.error('Task list error:', err);
+                if (!options.silent) showToast(t('fm.toast_task_list_fail'), 'error');
+            }
         }
         let previousTaskStatus = {};
         let firstTaskCheck = true;
+        let notifiedFailedTaskIds = {};
         function checkTaskCompletion(tasks) {
             if (!tasks) return;
             cleanOldCompletedTasks();
@@ -1278,14 +1759,52 @@
                         completedTasks[taskId] = Date.now();
                         saveCompletedTasks(completedTasks);
                     }
-                } else if (currentStatus === 'COMPLETED' && previousStatus !== 'COMPLETED' && !completedTasks[taskId]) {
-                    completedTasks[taskId] = Date.now();
-                    saveCompletedTasks(completedTasks);
+                } else if (previousStatus !== currentStatus) {
+                    // 首次见到就已是 COMPLETED 也要提醒：小目录打包不到 1 秒，
+                    // 建任务后立刻拉的那一次经常直接看到 COMPLETED，如果要求"先见过 PENDING"就会漏掉提醒。
+                    // 页面打开时的那一次检查走 firstTaskCheck，只会静默登记，不会补发历史提醒。
+                    if (currentStatus === 'COMPLETED' && !completedTasks[taskId]) {
+                        completedTasks[taskId] = Date.now();
+                        saveCompletedTasks(completedTasks);
+                        notifyTaskFinished(task, true);
+                    } else if (currentStatus === 'FAILED' && !notifiedFailedTaskIds[taskId]) {
+                        notifiedFailedTaskIds[taskId] = true;
+                        notifyTaskFinished(task, false);
+                    }
                 }
 
                 previousTaskStatus[taskId] = currentStatus;
             });
             firstTaskCheck = false;
+        }
+        function notifyTaskFinished(task, success) {
+            const name = task.fileName || '';
+            const message = success ? t('fm.toast_task_done', { name: name }) : t('fm.toast_task_failed', { name: name });
+            showToast(message, success ? 'success' : 'error', 6000);
+            showDesktopNotification(message);
+        }
+        function showDesktopNotification(body) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            try {
+                new Notification(t('fm.page_title'), { body: body, tag: 'llmcommand-file-task' });
+            } catch (e) {
+                // 部分浏览器只允许在 ServiceWorker 里构造通知，忽略即可，页面内 toast 已经给过
+            }
+        }
+        // 创建任务是用户主动点击，趁这个时机申请桌面通知权限（浏览器不会给无声时机授权）
+        function maybeRequestNotificationPermission() {
+            try {
+                if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+            } catch (e) { /* 忽略 */ }
+        }
+        // 角标 = 当前打包完成、还能下载的文件数（zip 过期从列表消失后角标自动归零）
+        function updateTaskBadge(tasks) {
+            let ready = 0;
+            (tasks || []).forEach(function(task) { if (task.status === 'COMPLETED') ready++; });
+            const badge = document.getElementById('taskToolbarBadge');
+            badge.textContent = String(ready);
+            badge.style.display = ready > 0 ? 'inline-flex' : 'none';
+            badge.title = ready > 0 ? t('fm.task_badge_title', { count: ready }) : '';
         }
         function getCompletedTasks() {
             const data = localStorage.getItem('completedTasks');
@@ -1306,6 +1825,37 @@
             }
             saveCompletedTasks(newTasks);
         }
+        function downloadTaskUrl(taskId) {
+            return API_BASE + '/file/download/directory?taskId=' + encodeURIComponent(taskId) + '&' + getSessionParam();
+        }
+        // 打包结果会被清理任务回收（30 分钟空闲 / 6 小时上限），而下载链接是浏览器顶层导航：
+        // 服务端此时只能在正文里回一个 msgKey，用户看到的就是一串键名。所以点击时先跟任务列表
+        // 核对一次，确认仍可下载才放行导航；已经失效就用本地化文案说明，并让失效链接从面板里消失。
+        // 放行/取消都靠 event.preventDefault()：预检是异步的，onclick 返回值那时已经不起作用了。
+        async function onDownloadTaskClick(event, taskId) {
+            // 中键或带修饰键是"新窗口/另存为"，浏览器不会等异步预检，不拦，按链接原样交给浏览器
+            if (!event || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            let failedKey = '';
+            try {
+                const result = await api('/file/task/list');
+                const task = result && result.success
+                        ? (result.data || []).find(function (item) { return item.taskId === taskId; }) : null;
+                if (!task) failedKey = 'download.task_not_found';
+                else if (task.status !== 'COMPLETED') failedKey = 'download.task_not_ready';
+            } catch (err) {
+                // 会话失效/权限这类已经弹过专门提示了，不要再放行下载
+                if (isHandledApiError(err)) return;
+                // 预检自身失败（网络抖动）不该挡住下载：服务端才是最终裁判，照常放行
+                console.error('Download pre-check failed:', err);
+            }
+            if (failedKey) {
+                showToast(t(failedKey), 'error', 6000);
+                updateTasks({ force: true });
+                return;
+            }
+            window.location.href = downloadTaskUrl(taskId);
+        }
         function renderTasks(tasks) {
             const container = document.getElementById('taskList');
             const limit = Math.min(tasks.length, 100);
@@ -1318,9 +1868,10 @@
                 const task = tasks[i];
                 let statusHtml = '';
                 if (task.status === 'PENDING' || task.status === 'PROCESSING') { statusHtml = '<span class="loading"></span> <span data-i18n="fm.processing"></span>'; }
-                      else if (task.status === 'COMPLETED') { statusHtml = '<a href="' + API_BASE + '/file/download/directory?taskId=' + task.taskId + '&' + getSessionParam() + '" target="_blank" class="task-status completed" data-i18n="fm.click_download"></a>'; }
-                else { statusHtml = '<span class="task-status failed">' + t('fm.unknown_error') + ': ' + (task.errorMessage || '') + '</span>'; }
-                const fileNameEsc = String(task.fileName || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+                      else if (task.status === 'COMPLETED') { statusHtml = '<a href="' + downloadTaskUrl(task.taskId) + '" class="task-status completed" data-i18n="fm.click_download" onclick="onDownloadTaskClick(event, \'' + escapeJs(task.taskId) + '\')"></a>'; }
+                else { statusHtml = '<span class="task-status failed">' + t('fm.unknown_error') + ': ' + escapeAttr(task.errorMessage || '') + '</span>'; }
+                // 任务名来自文件系统，和列表里的文件名一样是不可信输入（服务端异常消息里也会带上路径）
+                const fileNameEsc = escapeAttr(task.fileName || '');
                 html += '<div class="task-item" data-task-id="' + task.taskId + '"><div class="task-name" title="' + fileNameEsc + '">' + fileNameEsc + '</div><div class="task-status">' + statusHtml + '</div></div>';
                 existing.delete(task.taskId);
             }
@@ -1444,6 +1995,27 @@
                 btn.title = '';
             }
         });
+        // 键盘支持（此前整页没有任何 keydown 监听）：预览 Esc 关闭、左右键翻页；其余弹层 Esc 关闭。
+        // 按"最上层弹层优先"的顺序处理，避免一次按键同时关掉两层。
+        document.addEventListener('keydown', function(event) {
+            if (document.getElementById('previewModal').classList.contains('active')) {
+                if (event.key === 'Escape') { event.preventDefault(); closePreview(); return; }
+                const tag = ((event.target && event.target.tagName) || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || (event.target && event.target.isContentEditable)) return;
+                if (event.key === 'ArrowLeft') { event.preventDefault(); previewStep(-1); }
+                else if (event.key === 'ArrowRight') { event.preventDefault(); previewStep(1); }
+                return;
+            }
+            if (event.key !== 'Escape') return;
+            if (document.getElementById('taskPanel').classList.contains('active')) { hideTasks(); return; }
+            if (document.getElementById('deleteConfirmModal').classList.contains('active')) { closeDeleteConfirm(); return; }
+            if (document.getElementById('confirmModal').classList.contains('active')) { closeConfirm(); return; }
+            if (document.getElementById('createFolderModal').classList.contains('active')) { closeCreateFolderModal(); }
+        });
+        // 点预览遮罩（弹窗空白处）关闭；按在内容区再拖到遮罩上松开不会误触
+        document.getElementById('previewModal').addEventListener('mousedown', function(event) {
+            if (event.target === event.currentTarget) closePreview();
+        });
         setTimeout(() => {
             setTheme(currentTheme);
             if (sidebarCollapsed) {
@@ -1529,8 +2101,9 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
                 var actions = '';
                 if (canDownload) actions += '<button class="action-btn action-btn-download" data-path="' + encodedPath + '" data-isdir="' + isDir + '" data-size="' + size + '" onclick="handleDownloadClick(this)"><span data-i18n="fm.perm_download"></span></button>';
                 if (canDelete) actions += '<button class="action-btn action-btn-delete" data-path="' + encodedPath + '" data-isdir="' + isDir + '" onclick="handleDeleteClick(this)"><span data-i18n="fm.perm_delete"></span></button>';
-                return '<tr class="' + typeClass + ' type-' + file.type + '"><td><div class="file-name" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-perm="' + perm + '" onclick="handleFileClick(this)"><div class="icon-wrapper"><span class="file-icon">' + getFileIcon(file.type, isDir) + '</span></div><span class="name-text" title="' + file.name + '">' + file.name + '</span></div></td><td class="size-text">' + (isDir ? '-' : formatSize(size)) + '</td><td class="time-text">' + new Date(file.lastModified).toLocaleString(getLang() === 'zh' ? 'zh-CN' : 'en-US') + '</td><td>' + actions + '</td></tr>';
+                return '<tr class="' + typeClass + ' type-' + file.type + '"><td><div class="file-name" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-perm="' + perm + '" onclick="handleFileClick(this)"><div class="icon-wrapper"><span class="file-icon">' + getDetailedFileIcon(file, isDir) + '</span>' + thumbOverlayHtml(file) + '</div><span class="name-text" title="' + escapeAttr(file.name) + '">' + escapeAttr(file.name) + '</span></div></td><td class="size-text">' + (isDir ? '-' : formatSize(size)) + '</td><td class="time-text">' + new Date(file.lastModified).toLocaleString(getLang() === 'zh' ? 'zh-CN' : 'en-US') + '</td><td>' + actions + '</td></tr>';
             }).join('');
+            observeCardThumbs(tbody);
             if (typeof applyI18n === 'function') applyI18n();
         };
 
@@ -1545,8 +2118,6 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
                 const isDir = file.isDirectory;
                 const size = file.size || 0;
                 const typeClass = isDir ? 'type-directory' : 'type-file';
-                const sizeText = isDir ? '' : formatSize(size);
-                const timeText = new Date(file.lastModified).toLocaleString(getLang() === 'zh' ? 'zh-CN' : 'en-US');
                 const perm = file.filePermission || 0;
                 const canDownload = hasDownloadPermission(perm);
                 const isItemProtected = (perm & 0x0400) !== 0;
@@ -1554,8 +2125,9 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
                 var cardActions = '';
                 if (canDownload) cardActions += '<button class="card-action-btn download" onclick="event.stopPropagation();handleGridActionBtn(event,\'download\')"><i class="bi bi-download"></i></button>';
                 if (canDelete) cardActions += '<button class="card-action-btn delete" onclick="event.stopPropagation();handleGridActionBtn(event,\'delete\')"><i class="bi bi-trash3"></i></button>';
-                return '<div class="file-card ' + typeClass + ' type-' + file.type + '" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-size="' + size + '" data-perm="' + (file.filePermission || 0) + '" onclick="handleGridClick(this)"><div class="card-actions">' + cardActions + '</div><div class="card-icon-area"><div class="icon-wrapper"><span class="file-icon">' + getFileIcon(file.type, isDir) + '</span></div></div><div class="card-info"><div class="card-name" title="' + file.name + '">' + file.name + '</div><div class="card-meta"><span>' + sizeText + '</span><span>' + timeText + '</span></div></div></div>';
+                return '<div class="file-card ' + typeClass + ' type-' + file.type + '" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-size="' + size + '" data-perm="' + (file.filePermission || 0) + '" onclick="handleGridClick(this)"><div class="card-actions">' + cardActions + '</div>' + cardIconAreaHtml(file, isDir) + '<div class="card-info"><div class="card-name" title="' + escapeAttr(file.name) + '">' + escapeAttr(file.name) + '</div></div></div>';
             }).join('');
+            observeCardThumbs(grid);
             if (typeof applyI18n === 'function') applyI18n();
         };
 
@@ -1564,12 +2136,12 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
             if (isDirectory) {
                 try {
                     const result = await api('/file/create/download_task', { method: 'POST', body: 'path=' + encodeURIComponent(path) });
-                    if (result.success) { showToast(t('fm.toast_dl_task_created'), 'success'); }
-                    else { showToast(t('fm.toast_dl_task_fail') + ': ' + (result.msg || ''), 'error'); }
+                    if (result.success) { showToast(t('fm.toast_dl_task_created'), 'success'); await watchNewDownloadTask(); }
+                    else { showToast(t('fm.toast_dl_task_fail') + errorSuffix(result), 'error'); }
                 } catch (err) { console.error('Download error:', err); showToast(t('fm.toast_dl_task_fail') + ': ' + (err.message || ''), 'error'); }
             } else if (size > 1024 * 1024 * 1024) {
                 pendingDownload = path;
-                document.getElementById('confirmMsg').textContent = t('fm.confirm_download_msg');
+                document.getElementById('confirmMsg').textContent = t('fm.confirm_download_big', { size: formatSize(size) });
                 document.getElementById('confirmModal').classList.add('active');
             } else {
                 directDownload(path);
@@ -1608,7 +2180,7 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
                         navigateTo(currentPath, currentDirPerm);
                     }
                 } else {
-                    showToast(result.msg || t('fm.toast_delete_fail'), 'error');
+                    showToast(t('fm.toast_delete_fail') + errorSuffix(result), 'error');
                 }
             } catch (err) {
                 closeDeleteProgressModal();
