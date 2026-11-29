@@ -159,6 +159,7 @@
         .file-card .card-action-btn { width: 28px; height: 28px; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all 0.2s; background: var(--card-bg); color: var(--text-secondary); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
         .file-card .card-action-btn:hover { color: white; }
         .file-card .card-action-btn.download:hover { background: var(--primary-color); }
+        .file-card .card-action-btn.rename:hover { background: #f59e0b; }
         .file-card .card-action-btn.delete:hover { background: #ef4444; }
   
         .file-view-wrapper { flex: 1; overflow: hidden; position: relative; display: flex; flex-direction: column; }
@@ -169,6 +170,8 @@
         .action-btn:hover { background: var(--primary-color); color: white; }
         .action-btn-download { border-color: var(--primary-color); color: var(--primary-color); }
         .action-btn-download:hover { background: var(--primary-color); color: white; }
+        .action-btn-rename { border-color: #f59e0b; color: #f59e0b; }
+        .action-btn-rename:hover { background: #f59e0b; color: white; }
         .action-btn-delete { border-color: #ef4444; color: #ef4444; }
         .action-btn-delete:hover { background: #ef4444; color: white; }
         .preview-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; padding-top: 56px; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; }
@@ -380,13 +383,13 @@
     @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
     .modal-dialog { background: var(--card-bg); border-radius: 16px; width: 420px; max-width: 90%; margin: 1.75rem auto; box-shadow: var(--shadow-lg); overflow: hidden; pointer-events: auto; animation: modalSlideUp 0.25s ease; }
     @keyframes modalSlideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-    .create-folder-dialog { width: 400px; }
-    .create-folder-dialog .modal-header { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); }
-    .create-folder-dialog .input-wrap { position: relative; display: flex; align-items: center; }
-    .create-folder-dialog .input-icon { position: absolute; left: 12px; font-size: 16px; color: var(--text-muted); pointer-events: none; }
-    .create-folder-dialog .form-control.with-icon { padding-left: 36px; height: 42px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s; }
-    .create-folder-dialog .form-control.with-icon:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px var(--hover-bg); }
-    .create-folder-dialog .form-hint { margin: 8px 2px 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .create-folder-dialog, .rename-dialog { width: 400px; }
+    .create-folder-dialog .modal-header, .rename-dialog .modal-header { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); }
+    .create-folder-dialog .input-wrap, .rename-dialog .input-wrap { position: relative; display: flex; align-items: center; }
+    .create-folder-dialog .input-icon, .rename-dialog .input-icon { position: absolute; left: 12px; font-size: 16px; color: var(--text-muted); pointer-events: none; }
+    .create-folder-dialog .form-control.with-icon, .rename-dialog .form-control.with-icon { padding-left: 36px; height: 42px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s; }
+    .create-folder-dialog .form-control.with-icon:focus, .rename-dialog .form-control.with-icon:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px var(--hover-bg); }
+    .create-folder-dialog .form-hint, .rename-dialog .form-hint { margin: 8px 2px 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
     .modal-dialog-centered { display: flex; align-items: center; min-height: calc(100% - 3.5rem); margin: 0 auto; }
     .modal-lg { max-width: 600px; }
     .modal-content { background: var(--card-bg); border-radius: 16px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; border: none; }
@@ -507,7 +510,7 @@
                 <div class="file-view-wrapper">
                     <div class="file-table-container view-list" id="tableViewContainer">
                         <table class="file-table" id="fileTable">
-                            <thead><tr><th id="col-name" onclick="sortBy('name')" data-sort="name" style="width:450px" class="resizable"><span data-i18n="fm.sort_name"></span> <span class="sort-icon bi bi-arrow-up-down" id="sort-name"></span><div class="resize-handle" data-column="col-name"></div></th><th id="col-size" style="width:120px" onclick="sortBy('size')" data-sort="size" class="resizable"><span data-i18n="fm.sort_size"></span> <span class="sort-icon bi bi-arrow-up-down" id="sort-size"></span><div class="resize-handle" data-column="col-size"></div></th><th id="col-time" style="width:160px" onclick="sortBy('time')" data-sort="time" class="resizable"><span data-i18n="fm.sort_time"></span> <span class="sort-icon bi bi-arrow-up-down" id="sort-time"></span><div class="resize-handle" data-column="col-time"></div></th><th id="col-action" style="width:150px"><span data-i18n="user.action"></span></th></tr></thead>
+                            <thead><tr><th id="col-name" onclick="sortBy('name')" data-sort="name" style="width:450px" class="resizable"><span data-i18n="fm.sort_name"></span> <span class="sort-icon bi bi-arrow-up-down" id="sort-name"></span><div class="resize-handle" data-column="col-name"></div></th><th id="col-size" style="width:120px" onclick="sortBy('size')" data-sort="size" class="resizable"><span data-i18n="fm.sort_size"></span> <span class="sort-icon bi bi-arrow-up-down" id="sort-size"></span><div class="resize-handle" data-column="col-size"></div></th><th id="col-time" style="width:160px" onclick="sortBy('time')" data-sort="time" class="resizable"><span data-i18n="fm.sort_time"></span> <span class="sort-icon bi bi-arrow-up-down" id="sort-time"></span><div class="resize-handle" data-column="col-time"></div></th><th id="col-action" style="width:260px"><span data-i18n="user.action"></span></th></tr></thead>
                             <tbody id="fileList"></tbody>
                         </table>
                     </div>
@@ -522,6 +525,7 @@
     <div class="confirm-modal" id="deleteConfirmModal"><div class="confirm-dialog"><span class="warning-icon"><i class="bi bi-exclamation-triangle-fill"></i></span><h3 data-i18n="fm.confirm_delete_title"></h3><p id="deleteConfirmMsg" data-i18n="fm.confirm_delete_file" ></p><div id="directoryWarning" class="directory-warning" style="display:none"><i class="bi bi-folder-x"></i> <span data-i18n="fm.delete_dir_warning"></span></div><div class="btn-group"><button class="btn btn-cancel" onclick="closeDeleteConfirm()" data-i18n="common.cancel"></button><button class="btn btn-confirm" id="deleteConfirmBtn" onclick="confirmDelete()" data-i18n="common.delete"></button></div></div></div>
     <div class="app-modal" id="deleteProgressModal"><div class="modal-dialog"><div class="modal-header"><h3><i class="bi bi-trash3-fill"></i> <span data-i18n="fm.processing"></span></h3></div><div class="modal-body"><div style="text-align:center;padding:20px 0;"><div style="height:8px;background:var(--border-color);border-radius:4px;overflow:hidden;"><div id="deleteProgressFill" style="height:100%;width:30%;background:var(--primary-gradient);border-radius:4px;position:relative;animation:deleteProgressIndeterminate 1.5s ease-in-out infinite;"></div></div></div></div></div></div>
     <div class="app-modal" id="createFolderModal"><div class="modal-dialog create-folder-dialog"><div class="modal-header"><h3><i class="bi bi-folder-plus"></i> <span data-i18n="fm.create_folder_title"></span></h3><button class="modal-close" type="button" onclick="closeCreateFolderModal()" aria-label="Close"><i class="bi bi-x-lg"></i></button></div><div class="modal-body"><div class="form-group"><label id="createFolderLabel" for="createFolderName" data-i18n="fm.folder_name_label"></label><div class="input-wrap"><i class="bi bi-folder2 input-icon"></i><input type="text" class="form-control with-icon" id="createFolderName" placeholder="" onkeydown="handleCreateFolderKeydown(event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><p class="form-hint" data-i18n="fm.folder_name_hint"></p></div></div><div class="modal-footer"><button class="btn btn-cancel" type="button" onclick="closeCreateFolderModal()" data-i18n="common.cancel"></button><button class="btn btn-primary" type="button" onclick="createFolder()" data-i18n="fm.create_folder"></button></div></div></div>
+    <div class="app-modal" id="renameModal"><div class="modal-dialog rename-dialog"><div class="modal-header"><h3><i class="bi bi-pencil"></i> <span data-i18n="fm.rename_title"></span></h3><button class="modal-close" type="button" onclick="closeRenameModal()" aria-label="Close"><i class="bi bi-x-lg"></i></button></div><div class="modal-body"><div class="form-group"><label for="renameName" data-i18n="fm.rename_label"></label><div class="input-wrap"><i class="bi bi-file-earmark input-icon"></i><input type="text" class="form-control with-icon" id="renameName" placeholder="" onkeydown="handleRenameKeydown(event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><p class="form-hint" data-i18n="fm.rename_hint"></p></div></div><div class="modal-footer"><button class="btn btn-cancel" type="button" onclick="closeRenameModal()" data-i18n="common.cancel"></button><button class="btn btn-primary" type="button" onclick="renameFile()" data-i18n="fm.rename_confirm"></button></div></div></div>
     <div class="task-panel" id="taskPanel"><div class="task-header"><span><i class="bi bi-download"></i> <span data-i18n="fm.task_panel_title"></span></span><button class="task-close" onclick="hideTasks()"><i class="bi bi-x-lg"></i></button></div><div class="task-notice"><i class="bi bi-exclamation-triangle-fill"></i><span data-i18n="fm.task_notice"></span></div><div class="task-list" id="taskList"></div></div>
     <div class="toast" id="toast"></div>
     <div class="upload-modal" id="uploadModal">
@@ -721,7 +725,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof updateLangUI === 'function') updateLangUI();
         });
-          let sessionId = localStorage.getItem('sessionId'), currentPath = '', isRootView = true, pendingDownload = null, currentSort = {field:'name',asc:true}, allFiles = [], homePath = '', currentDirPerm = 0, pathPermMap = {};
+          let sessionId = localStorage.getItem('sessionId'), currentPath = '', isRootView = true, pendingDownload = null, currentSort = JSON.parse(localStorage.getItem('fileManagerSort') || 'null') || {field:'name',asc:true}, allFiles = [], homePath = '', currentDirPerm = 0, pathPermMap = {};
         // 当前实际渲染出来的那批文件（已过滤 + 已排序），预览的"上一个/下一个"以它为准，
         // 这样用户在搜索框里筛过之后翻页也只会在筛选结果里跳。
         let visibleFiles = [];
@@ -777,6 +781,15 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
         }
         async function init() {
             await fetchCurrentUser();
+            // 恢复本地缓存的显示条件：名称筛选回填搜索框（渲染时自然生效），排序指示同步已恢复的 currentSort
+            try {
+                const savedSearch = localStorage.getItem('fileManagerSearch');
+                if (savedSearch) {
+                    document.getElementById('searchInput').value = savedSearch;
+                    document.getElementById('searchBox').classList.add('has-text');
+                }
+            } catch (e) { /* 缓存损坏不阻塞启动，落回无筛选 */ }
+            updateSortIndicators();
             var currentSystem = 'linux';
             try {
                 var sysResp = await fetch(API_BASE + '/system/platform', { headers: {'X-Session-Id': localStorage.getItem('sessionId')} });
@@ -950,11 +963,14 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
                 currentSort.field = field;
                 currentSort.asc = true;
             }
+            // 排序是"显示条件"的一种，和视图/字号一样本地缓存（与 fileManagerView 同思路，全局一份）
+            localStorage.setItem('fileManagerSort', JSON.stringify(currentSort));
             renderFiles();
             updateSortIndicators();
         }
         function toggleSortOrder() {
             currentSort.asc = !currentSort.asc;
+            localStorage.setItem('fileManagerSort', JSON.stringify(currentSort));
             renderFiles();
             updateSortIndicators();
         }
@@ -1189,6 +1205,8 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             const size = parseInt(card.dataset.size) || 0;
             if (action === 'download') {
                 handleDownload(path, isDir, size);
+            } else if (action === 'rename') {
+                openRenameModal(path, isDir);
             } else if (action === 'delete') {
                 const name = path.split('/').pop() || path.split('\\').pop();
                 pendingDelete = {path, isDir};
@@ -1269,6 +1287,8 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             } else {
                 searchBox.classList.remove('has-text');
             }
+            // 名称筛选跟随输入本地缓存，刷新后仍在（清空即清除记忆）
+            localStorage.setItem('fileManagerSearch', searchInput.value);
             renderFiles();
         }
         function clearSearch() {
@@ -1276,6 +1296,7 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             const searchBox = document.getElementById('searchBox');
             searchInput.value = '';
             searchBox.classList.remove('has-text');
+            localStorage.removeItem('fileManagerSearch');
             renderFiles();
         }
         function handleSearchKeydown(event) {
@@ -1442,6 +1463,70 @@ function navigateToChat() { window.open(STATIC_BASE + '/openwebui/chat.html', '_
             } catch (err) {
                 console.error('Create folder error:', err);
                 showToast(t('fm.create_folder_failed'), 'error');
+            }
+        }
+        // === 重命名（文件或目录，一次一个，delete 权限位）===
+        let pendingRenamePath = null;
+        function handleRenameClick(element) {
+            openRenameModal(decodeURIComponent(element.dataset.path), element.dataset.isdir === 'true');
+        }
+        function openRenameModal(path, isDir) {
+            pendingRenamePath = path;
+            const name = path.split('/').pop() || path;
+            const input = document.getElementById('renameName');
+            input.value = name;
+            // 输入框图标跟着类型走（目录=文件夹，文件=单页）
+            const icon = document.querySelector('#renameModal .input-wrap .input-icon');
+            if (icon) { icon.className = 'input-icon bi ' + (isDir ? 'bi-folder2' : 'bi-file-earmark'); }
+            document.getElementById('renameModal').classList.add('active');
+            // 参考资源管理器 F2：聚焦并只选中主名（不含扩展名），直接敲新名字即可
+            const dot = name.lastIndexOf('.');
+            setTimeout(function() { input.focus(); input.setSelectionRange(0, dot > 0 ? dot : name.length); }, 50);
+        }
+        function closeRenameModal() {
+            document.getElementById('renameModal').classList.remove('active');
+            pendingRenamePath = null;
+        }
+        function handleRenameKeydown(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                renameFile();
+            } else if (event.key === 'Escape') {
+                event.stopPropagation();
+                closeRenameModal();
+            }
+        }
+        async function renameFile() {
+            if (!pendingRenamePath) return;
+            const oldPath = pendingRenamePath;
+            const name = document.getElementById('renameName').value.trim();
+            if (!name) { showToast(t('fm.rename_name_required'), 'error'); return; }
+            if (/[/\\:*?"<>|]/.test(name)) { showToast(t('fm.rename_name_invalid'), 'error'); return; }
+            const oldName = oldPath.split('/').pop();
+            if (name === oldName) { closeRenameModal(); return; }
+            try {
+                const result = await api('/file/rename', { method: 'POST', body: 'path=' + encodeURIComponent(oldPath) + '&name=' + encodeURIComponent(name) });
+                // 后端成功=success 且 data 为 true（data=false 表示底层改名未生效），双真才算成功
+                if (result.success && result.data === true) {
+                    closeRenameModal();
+                    // 原地更新该项并重绘，避免重新拉列表闪烁（同删除的做法）；成功不弹 toast，改名结果列表里直接可见
+                    const item = allFiles.find(f => f.path === oldPath);
+                    if (item) {
+                        item.path = oldPath.slice(0, oldPath.length - oldName.length) + name;
+                        item.name = name;
+                        renderFiles();
+                    } else {
+                        refresh();
+                    }
+                } else if (result.msgKey === 'file.rename_target_exists') {
+                    // 同级目录已有同名项是最常见的失败，给专门文案而不是笼统"重命名失败"
+                    showToast(t('fm.rename_target_exists'), 'error');
+                } else {
+                    showToast(t('fm.rename_failed') + errorSuffix(result), 'error');
+                }
+            } catch (err) {
+                console.error('Rename error:', err);
+                showToast(t('fm.rename_failed'), 'error');
             }
         }
         function closeConfirm() {
@@ -2354,6 +2439,8 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
                 const canDelete = !isItemProtected && hasDeletePermission(perm);
                 var actions = '';
                 if (canDownload) actions += '<button class="action-btn action-btn-download" data-path="' + encodedPath + '" data-isdir="' + isDir + '" data-size="' + size + '" onclick="handleDownloadClick(this)"><span data-i18n="fm.perm_download"></span></button>';
+                // 重命名与删除同权限位（delete=最高操作位），显示条件直接复用 canDelete（已含受保护排除）
+                if (canDelete) actions += '<button class="action-btn action-btn-rename" data-path="' + encodedPath + '" data-isdir="' + isDir + '" onclick="handleRenameClick(this)"><span data-i18n="fm.perm_rename"></span></button>';
                 if (canDelete) actions += '<button class="action-btn action-btn-delete" data-path="' + encodedPath + '" data-isdir="' + isDir + '" onclick="handleDeleteClick(this)"><span data-i18n="fm.perm_delete"></span></button>';
                 return '<tr class="' + typeClass + ' type-' + file.type + '"><td><div class="file-name" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-perm="' + perm + '" onclick="handleFileClick(this)"><div class="icon-wrapper"><span class="file-icon">' + getDetailedFileIcon(file, isDir) + '</span>' + thumbOverlayHtml(file) + '</div><span class="name-text" title="' + escapeAttr(file.name) + '">' + escapeAttr(file.name) + '</span></div></td><td class="size-text">' + (isDir ? '-' : formatSize(size)) + '</td><td class="time-text">' + new Date(file.lastModified).toLocaleString(getLang() === 'zh' ? 'zh-CN' : 'en-US') + '</td><td>' + actions + '</td></tr>';
             }).join('');
@@ -2378,6 +2465,7 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
                 const canDelete = !isItemProtected && hasDeletePermission(perm);
                 var cardActions = '';
                 if (canDownload) cardActions += '<button class="card-action-btn download" onclick="event.stopPropagation();handleGridActionBtn(event,\'download\')"><i class="bi bi-download"></i></button>';
+                if (canDelete) cardActions += '<button class="card-action-btn rename" onclick="event.stopPropagation();handleGridActionBtn(event,\'rename\')"><i class="bi bi-pencil"></i></button>';
                 if (canDelete) cardActions += '<button class="card-action-btn delete" onclick="event.stopPropagation();handleGridActionBtn(event,\'delete\')"><i class="bi bi-trash3"></i></button>';
                 return '<div class="file-card ' + typeClass + ' type-' + file.type + '" data-path="' + encodedPath + '" data-mime="' + mimeType + '" data-isdir="' + isDir + '" data-size="' + size + '" data-perm="' + (file.filePermission || 0) + '" onclick="handleGridClick(this)"><div class="card-actions">' + cardActions + '</div>' + cardIconAreaHtml(file, isDir) + '<div class="card-info"><div class="card-name" title="' + escapeAttr(file.name) + '">' + escapeAttr(file.name) + '</div></div></div>';
             }).join('');

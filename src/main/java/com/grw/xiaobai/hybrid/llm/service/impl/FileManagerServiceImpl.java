@@ -3,6 +3,7 @@ package com.grw.xiaobai.hybrid.llm.service.impl;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.URLUtil;
 import com.grw.xiaobai.hybrid.llm.constant.CacheConstants;
+import com.grw.xiaobai.hybrid.llm.exception.BusinessLogicException;
 import com.grw.xiaobai.hybrid.llm.service.FileManagerService;
 import com.grw.xiaobai.hybrid.llm.service.SystemService;
 import com.grw.xiaobai.hybrid.llm.entity.file.FileInfo;
@@ -352,6 +353,26 @@ public class FileManagerServiceImpl implements FileManagerService {
 
     public boolean deleteFile(String path) {
         return FileUtil.del(path);
+    }
+
+    @Override
+    public boolean renameFile(String path, String renameName) {
+        if (renameName.contains("..") || renameName.contains("/") || renameName.contains("\\")) {
+            throw BusinessLogicException.builder().msgKey("file.rename_name_invalid").msg("Invalid file name").build();
+        }
+        String targetPath = FileUtil.normalize(new File(path).getParent() + "/" + renameName);
+        if (new File(targetPath).exists()) {
+            throw BusinessLogicException.builder().msgKey("file.rename_target_exists").msg("A file with the same name already exists").build();
+        }
+        try {
+            // 不用 hutool rename/move：5.8.12 在 JDK8u202 上对"目标不存在"的移动实测抛 NoSuchFileException
+            // （link 式无覆盖移动误报路径），Files.move 同目录即 POSIX rename(2)，原子且不覆盖（目标占用已在上面预挡）
+            java.nio.file.Files.move(new File(path).toPath(), new File(targetPath).toPath());
+            return new File(targetPath).exists();
+        } catch (Exception e) {
+            LOGGER.warn("Rename failed: {} -> {}, {}", path, renameName, e.getMessage());
+            return false;
+        }
     }
 
     @Override

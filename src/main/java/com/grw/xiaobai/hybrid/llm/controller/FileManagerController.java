@@ -253,4 +253,15 @@ public class FileManagerController {
                     .msg("Failed to create folder").build();
         }
     }
+
+    /**
+     * 重命名（单个文件或单个目录，一次一个）。需要删除权限（改名隐含丢弃旧名，delete 为本模块最高操作位），
+     * 受保护路径由切面在 DELETE 掩码下统一拦截；校验在 service，false=底层 IO 失败，前端按 success+data 双真才算成功
+     */
+    @PostMapping("/rename")
+    @FilePermission(value = FilePermissionEnum.DELETE, rejectKey = "file.rename_permission_denied")
+    public ResultModel<Boolean> renameFile(@RequestParam("path") @NotBlank String path,
+                                           @RequestParam("name") @NotBlank String name) {
+        return ResultModel.OK(fileManagerService.renameFile(path, name));
+    }
 }

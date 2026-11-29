@@ -50,6 +50,8 @@ public interface FileManagerService {
 
     boolean deleteFile(String path);
 
+    boolean renameFile(String path, String newName);
+
     boolean createDirectory(String path);
 
     @Getter
