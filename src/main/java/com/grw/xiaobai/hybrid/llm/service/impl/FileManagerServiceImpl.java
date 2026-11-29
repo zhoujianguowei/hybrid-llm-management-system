@@ -184,8 +184,22 @@ public class FileManagerServiceImpl implements FileManagerService {
 
 
     public void writeFileToResponseWithRange(String path, PreviewInfo previewInfo, HttpServletResponse response) throws Exception {
-        response.setContentType(previewInfo.getMimeType());
-        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "inline");
+        String mimeType = previewInfo.getMimeType();
+        response.setContentType(mimeType);
+        // 预览的 Content-Type 完全由文件扩展名决定，而文件是用户可上传、可写入的。
+        // nosniff：扩展名与实际内容不符时（例如把 html 命名成 .jpg），浏览器也不改按 HTML/脚本解释。
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        if (isBrowserExecutableType(mimeType)) {
+            // 这类类型 inline 直出的话，任何人被诱导直接访问 /file/preview?path=... 时，
+            // 脚本就跑在本系统的同源页面里（带着访问者的会话）。改成 attachment，
+            // 直接导航会退化成下载；预览弹窗不受影响：图片走 <img>、文本走 fetch，两者都忽略 Content-Disposition。
+            String safeName = safeDownloadFileName(FileUtil.getName(path));
+            String encodedName = URLUtil.encode(safeName, StandardCharsets.UTF_8);
+            response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"" + safeName + "\"; filename*=UTF-8''" + encodedName);
+        } else {
+            response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "inline");
+        }
 
         RangeInfo rangeInfo = previewInfo.getRangeInfo();
         if (!rangeInfo.isValid() || !previewInfo.isMedia()) {
@@ -195,6 +209,32 @@ public class FileManagerServiceImpl implements FileManagerService {
         }
 
         writeRangeContent(path, previewInfo.getFileSize(), rangeInfo, response);
+    }
+
+    /**
+     * 浏览器会"执行"而不是"展示"的内容类型。html/xhtml/xml 可直接脚本，svg 在顶层文档里同样能带脚本；
+     * 当前的扩展名表把源码类映射成 text/x-*（导航过去只当纯文本显示），所以 js 现在不在其中——
+     * 但这里按 MIME 而不是按扩展名判断，将来表里若出现 js 的浏览器写法，也不会漏成同域脚本执行。
+     */
+    private boolean isBrowserExecutableType(String mimeType) {
+        return "text/html".equals(mimeType)
+                || "application/xhtml+xml".equals(mimeType)
+                || "image/svg+xml".equals(mimeType)
+                || "text/xml".equals(mimeType)
+                || "application/xml".equals(mimeType)
+                || "text/javascript".equals(mimeType)
+                || "application/javascript".equals(mimeType)
+                || "application/x-javascript".equals(mimeType);
+    }
+
+    /**
+     * 放进 Content-Disposition 的文件名要去掉双引号与反斜杠，否则一个名字里带 " 的文件就能截断响应头。
+     */
+    private String safeDownloadFileName(String fileName) {
+        if (fileName == null || fileName.trim().isEmpty()) {
+            return "preview";
+        }
+        return fileName.replace("\"", "").replace("\\", "_");
     }
 
     public void setupAndWriteDownloadResponse(String path, DownloadInfo downloadInfo, boolean isDirectory, HttpServletResponse response) throws Exception {

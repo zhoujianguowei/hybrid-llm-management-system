@@ -98,7 +98,7 @@ async function openPermissionModal() {
             renderPermissionTree();
             document.getElementById('permissionModal').classList.add('active');
         } else {
-            showToast(t('perm.load_failed') + ': ' + result.msg, 'error');
+            showToast(t('perm.load_failed') + errorSuffix(result), 'error');
         }
     } catch (e) {
         showToast(t('perm.load_failed'), 'error');
@@ -229,7 +229,7 @@ async function doAsyncDeletePathRule(path) {
             showToast(t('perm.rule_deleted'), 'success');
             reloadPermissionTree();
         } else {
-            showToast(t('perm.delete_failed') + ': ' + result.msg, 'error');
+            showToast(t('perm.delete_failed') + errorSuffix(result), 'error');
         }
     } catch (e) {
         showToast(t('perm.delete_failed'), 'error');
@@ -556,7 +556,7 @@ async function savePermPathEdit() {
             closePermPathEdit();
             reloadPermissionTree();
         } else {
-            showToast(t('perm.save_failed') + ': ' + result.msg, 'error');
+            showToast(t('perm.save_failed') + errorSuffix(result), 'error');
         }
     } catch (e) {
         showToast(t('perm.save_failed'), 'error');
@@ -597,7 +597,7 @@ async function addPathRule() {
             pathInput.value = '';
             reloadPermissionTree();
         } else {
-            showToast(t('perm.add_failed') + ': ' + result.msg, 'error');
+            showToast(t('perm.add_failed') + errorSuffix(result), 'error');
         }
     } catch (e) {
         showToast(t('perm.add_failed'), 'error');

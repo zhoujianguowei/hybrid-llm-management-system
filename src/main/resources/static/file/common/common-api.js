@@ -133,6 +133,21 @@ window.resultMsg = function(result, fallbackKey) {
     return localized || result.msg || (fallbackKey ? t(fallbackKey) : '');
 };
 
+// 失败提示的统一尾巴：有本地化原因就拼上"：原因"，没有就只留调用方给的标题。
+// 直接拼 result.msg 会让中文界面上冒出一句服务端英文（这是过去最常见的投诉来源）。
+window.errorSuffix = function(result) {
+    var msg = window.resultMsg(result, '');
+    return msg ? ': ' + msg : '';
+};
+
+// 预览/下载这类直接写响应流的端点返回 void，没有 ResultModel 可用，服务端只在正文里写一个 msgKey
+// （见 HttpResponseUtil）。这里按 msgKey 取前端文案，取不到才用调用方给的兜底文案——
+// 翻译只存在于 messages.js，服务端不承载任何语言的文案。
+window.plainMsg = function(text, fallbackKey) {
+    var msgKey = String(text === null || text === undefined ? '' : text).trim();
+    return window.resultMsg({ msgKey: msgKey, msg: '' }, fallbackKey);
+};
+
 function fileBrowserFetch(url) {
     var headers = { 'X-Session-Id': localStorage.getItem('sessionId') || '' };
     return fetch(url, { credentials: 'same-origin', headers: headers }).then(function(r) {

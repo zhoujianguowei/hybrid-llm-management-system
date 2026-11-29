@@ -17,6 +17,7 @@ import com.grw.xiaobai.hybrid.llm.exception.BusinessLogicException;
 import com.grw.xiaobai.hybrid.llm.exception.InvalidParamException;
 import com.grw.xiaobai.hybrid.llm.manager.FilePermissionManager;
 import com.grw.xiaobai.hybrid.llm.utils.AspectUtil;
+import com.grw.xiaobai.hybrid.llm.utils.HttpResponseUtil;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -24,8 +25,6 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
@@ -311,16 +310,25 @@ public class FilePermissionServiceImpl implements FilePermissionService {
         String path = extractByIndex(args, paramNames, pathParamName);
 
         if (path == null) {
-            setResponseStatus(HttpServletResponse.SC_BAD_REQUEST);
+            HttpResponseUtil.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             return ResultModel.fail(ErrorCodeConstants.BAD_REQUEST, "Missing path parameter");
         }
 
         if ((mask & FilePermissionMask.DELETE_MASK) != 0 && isPathExplicitlyProtected(path)) {
-            setResponseStatus(HttpServletResponse.SC_FORBIDDEN);
+            if (AspectUtil.isVoidHandler(joinPoint)) {
+                HttpResponseUtil.writeMsgKey(HttpServletResponse.SC_FORBIDDEN, FilePathConstants.PATH_PROTECTED_DELETE_KEY);
+                return null;
+            }
+            HttpResponseUtil.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return ResultModel.fail(ErrorCodeConstants.FORBIDDEN, FilePathConstants.PATH_PROTECTED_DELETE_KEY, null);
         }
         if (!checkPermission(path, mask)) {
-            setResponseStatus(HttpServletResponse.SC_FORBIDDEN);
+            if (AspectUtil.isVoidHandler(joinPoint)) {
+                // rejectKey 本身就是前端 messages.js 里的键，直接作为正文输出，语言由前端决定
+                HttpResponseUtil.writeMsgKey(HttpServletResponse.SC_FORBIDDEN, annotation.rejectKey());
+                return null;
+            }
+            HttpResponseUtil.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return ResultModel.fail(ErrorCodeConstants.FORBIDDEN, annotation.rejectKey(), null);
         }
 
@@ -347,15 +355,6 @@ public class FilePermissionServiceImpl implements FilePermissionService {
         return null;
     }
 
-    private void setResponseStatus(int status) {
-        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-        if (attrs != null) {
-            HttpServletResponse response = attrs.getResponse();
-            if (response != null) {
-                response.setStatus(status);
-            }
-        }
-    }
     // ========== Validation ==========
 
     private void validateRule(FilePermissionRule rule) {
