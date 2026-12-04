@@ -665,14 +665,16 @@ function updateThinkButton() {
         return;
     }
     var LEVEL_ORDER = ['disabled', 'false', 'off', 'no_think', 'none', 'minimal', 'low', 'true', 'medium', 'high', 'xhigh', 'max', 'adaptive', 'enabled'];
+    var LEVELS_OFF = ['disabled', 'no_think', 'off', 'none'];
     var depthLevels = thinkConfig.thinkingLevel || [];
     var levels;
     if (hasBool && hasDepth) {
+        // 布尔开关已提供"关闭"，档位中的关闭档不再重复展示（选"关闭"时后端会同时下发模型的关闭档）
         var seen = {};
-        depthLevels.forEach(function(l) { if (l !== 'true') seen[l] = true; });
+        depthLevels.forEach(function(l) { if (l !== 'true' && LEVELS_OFF.indexOf(l) < 0) seen[l] = true; });
         seen['false'] = true;
         levels = LEVEL_ORDER.filter(function(l) { return seen[l]; });
-        var remaining = depthLevels.filter(function(l) { return LEVEL_ORDER.indexOf(l) < 0 && l !== 'true'; });
+        var remaining = depthLevels.filter(function(l) { return LEVEL_ORDER.indexOf(l) < 0 && l !== 'true' && LEVELS_OFF.indexOf(l) < 0; });
         levels = levels.concat(remaining);
     } else if (hasDepth) {
         levels = LEVEL_ORDER.filter(function(l) { return depthLevels.indexOf(l) >= 0; });
