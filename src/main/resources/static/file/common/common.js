@@ -76,6 +76,7 @@ if (document.readyState === 'loading') {
 // 思考等级显示：i18n 文案 + 颜色区分（值本身仍为原始值，仅影响展示）
 var THINK_LEVEL_I18N_KEYS = {
     'false': 'model.thinking_off',
+    'off': 'model.thinking_level_off',
     'true': 'model.thinking_on',
     'no_think': 'model.thinking_no_think',
     'non_think': 'model.thinking_non_think',
@@ -92,7 +93,7 @@ var THINK_LEVEL_I18N_KEYS = {
     'enabled': 'model.thinking_enabled'
 };
 var THINK_LEVEL_COLORS = {
-    'false': '#94a3b8', 'no_think': '#94a3b8', 'non_think': '#94a3b8', 'none': '#94a3b8', 'disabled': '#94a3b8',
+    'false': '#94a3b8', 'no_think': '#94a3b8', 'non_think': '#94a3b8', 'none': '#94a3b8', 'off': '#94a3b8', 'disabled': '#94a3b8',
     'true': '#16a34a', 'think': '#16a34a', 'enabled': '#16a34a',
     'minimal': '#0d9488',
     'low': '#16a34a',

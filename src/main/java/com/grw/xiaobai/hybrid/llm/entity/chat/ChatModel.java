@@ -6,6 +6,7 @@ import com.grw.xiaobai.hybrid.llm.constant.ThinkingConstants;
 import com.grw.xiaobai.hybrid.llm.enums.ModelTypeEnum;
 import com.grw.xiaobai.hybrid.llm.enums.ModelVisibilityEnum;
 import lombok.Data;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.LinkedHashMap;
@@ -31,6 +32,13 @@ public class ChatModel implements Cloneable {
         if (ThinkingConstants.OFF_VALUE.equals(hybridThinking)) {
             chatThinkConfig.setEnableThinking(false);
             chatThinkConfig.setEnableThinkingParamName(thinkConfig.getEnableThinkingParamName());
+            if (CollectionUtils.isNotEmpty(thinkConfig.getThinkingLevel())) {
+                String firstNonThink = thinkConfig.getThinkingLevel().stream().filter(ThinkingConstants.OFF_LEVELS::contains).findFirst().orElse(null);
+                if (StringUtils.isNotBlank(firstNonThink)) {
+                    chatThinkConfig.setThinkingLevel(firstNonThink);
+                    chatThinkConfig.setParamName(thinkConfig.getParamName());
+                }
+            }
         } else if (ThinkingConstants.ON_VALUE.equals(hybridThinking)) {
             chatThinkConfig.setEnableThinking(true);
             chatThinkConfig.setEnableThinkingParamName(thinkConfig.getEnableThinkingParamName());
@@ -40,7 +48,7 @@ public class ChatModel implements Cloneable {
                 chatThinkConfig.setParamName(thinkConfig.getParamName());
                 chatThinkConfig.setThinkingLevel(hybridThinking);
                 if (StringUtils.isNotBlank(thinkConfig.getEnableThinkingParamName())) {
-                    chatThinkConfig.setEnableThinking(!ThinkingConstants.NO_THINK.equals(hybridThinking));
+                    chatThinkConfig.setEnableThinking(!ThinkingConstants.OFF_LEVELS.contains(hybridThinking));
                     chatThinkConfig.setEnableThinkingParamName(thinkConfig.getEnableThinkingParamName());
                 }
             }

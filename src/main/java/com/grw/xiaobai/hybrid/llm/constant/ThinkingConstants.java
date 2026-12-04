@@ -25,6 +25,7 @@ public final class ThinkingConstants {
     public static final String ON_VALUE = "true";
 
     /** 思考档位（强度从低到高） */
+    public static final String LEVEL_OFF="off";
     public static final String LEVEL_LOW = "low";
     public static final String LEVEL_MINIMAL = "minimal";
     public static final String LEVEL_MEDIUM = "medium";
@@ -50,15 +51,19 @@ public final class ThinkingConstants {
 
     /** 关闭思考的关键字集合（no_think / false / disabled 均表示关闭） */
     public static final Set<String> OFF_LEVELS = Collections.unmodifiableSet(
-            new LinkedHashSet<>(Arrays.asList(NO_THINK, LEVEL_NONE, OFF_VALUE, THINKING_MODE_DISABLED)));
+            new LinkedHashSet<>(Arrays.asList(NO_THINK, LEVEL_OFF,LEVEL_NONE, OFF_VALUE, THINKING_MODE_DISABLED)));
 
-    /** GGUF 规范思考档位（强度从低到高，关闭档使用 {@link #NO_THINK}） */
+    /**
+     * GGUF 规范思考档位（强度从低到高，关闭档使用 {@link #NO_THINK}）
+     */
     public static final List<String> CANONICAL_LEVELS = Collections.unmodifiableList(
-            Arrays.asList(NO_THINK,LEVEL_NONE,LEVEL_MINIMAL, LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_XHIGH, LEVEL_MAX));
+            Arrays.asList(NO_THINK, LEVEL_OFF, LEVEL_NONE, LEVEL_MINIMAL, LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_XHIGH, LEVEL_MAX));
 
-    /** reasoning_strength 思考强度档位（强度从低到高，无关闭档） */
+    /**
+     * reasoning_strength 思考强度档位（强度从低到高)
+     */
     public static final List<String> REASONING_STRENGTH_LEVELS = Collections.unmodifiableList(
-            Arrays.asList( LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_XHIGH));
+            Arrays.asList(LEVEL_OFF, LEVEL_NONE, LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH, LEVEL_XHIGH));
 
     /** thinking_mode 的三态值列表（从低到高：disabled < adaptive < enabled） */
     public static final List<String> THINKING_MODE_VALUES = Collections.unmodifiableList(

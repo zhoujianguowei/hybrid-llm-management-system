@@ -563,13 +563,13 @@ async function loadSessionConfig() {
     sessionConfigLoaded = true;
 }
 
-// 自定义思考模式可选取的等级（关闭+强度档）
-const THINK_LEVEL_OPTIONS = ['no_think', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-// 关闭思考的等级标识
-const THINK_LEVELS_OFF = ['no_think', 'none'];
+// 自定义思考模式可选取的等级（关闭+强度档，与后端 CANONICAL_LEVELS 顺序一致）
+const THINK_LEVEL_OPTIONS = ['no_think', 'off', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+// 关闭思考的等级标识（与后端 OFF_LEVELS 中的等级值一致）
+const THINK_LEVELS_OFF = ['no_think', 'off', 'none'];
 // 等级排序序号
 const THINK_LEVEL_ORDER = {
-    'no_think': 0, 'none': 1, 'minimal': 2, 'low': 3, 'medium': 4, 'high': 5, 'xhigh': 6, 'max': 7
+    'no_think': 0, 'off': 1, 'none': 2, 'minimal': 3, 'low': 4, 'medium': 5, 'high': 6, 'xhigh': 7, 'max': 8
 };
 // thinking_mode 三态值（从低到高：disabled < adaptive < enabled）
 const THINK_MODE_VALUES = ['disabled', 'adaptive', 'enabled'];

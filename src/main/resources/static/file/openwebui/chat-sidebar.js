@@ -631,7 +631,7 @@ async function loadSession(sessionId) {
             if (result.data.thinkingMode !== null && result.data.thinkingMode !== undefined && result.data.thinkingMode !== '') {
                 const tm = result.data.thinkingMode;
                 thinkingEnabled = tm === true
-                    || (tm !== false && tm !== 'false' && tm !== 'no_think' && tm !== 'disabled');
+                    || (tm !== false && tm !== 'false' && tm !== 'no_think' && tm !== 'off' && tm !== 'none' && tm !== 'disabled');
                 if (tm === true) {
                     currentThinkingLevel = 'true';
                 } else if (thinkingEnabled && typeof tm === 'string' && tm !== 'false') {

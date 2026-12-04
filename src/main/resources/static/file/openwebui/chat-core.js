@@ -384,7 +384,7 @@ function getThinkingLevelLabel(level) {
 
 function onThinkingDropdownChange(level) {
     currentThinkingLevel = level;
-    thinkingEnabled = level !== 'no_think' && level !== 'none' && level !== 'false' && level !== 'disabled';
+    thinkingEnabled = level !== 'no_think' && level !== 'off' && level !== 'none' && level !== 'false' && level !== 'disabled';
     var levelSel = document.getElementById('thinkLevelSelect');
     if (levelSel && typeof window.thinkingLevelColor === 'function') {
         levelSel.style.color = window.thinkingLevelColor(level);
@@ -664,7 +664,7 @@ function updateThinkButton() {
         currentThinkingLevel = 'no_think';
         return;
     }
-    var LEVEL_ORDER = ['disabled', 'false', 'no_think', 'none', 'minimal', 'low', 'true', 'medium', 'high', 'xhigh', 'max', 'adaptive', 'enabled'];
+    var LEVEL_ORDER = ['disabled', 'false', 'off', 'no_think', 'none', 'minimal', 'low', 'true', 'medium', 'high', 'xhigh', 'max', 'adaptive', 'enabled'];
     var depthLevels = thinkConfig.thinkingLevel || [];
     var levels;
     if (hasBool && hasDepth) {
