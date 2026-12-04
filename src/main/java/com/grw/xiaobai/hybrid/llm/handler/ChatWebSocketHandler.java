@@ -674,7 +674,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     lastWebSocketMessage, chatId);
         } catch (Exception e) {
             log.error("流式聊天请求失败 chatId={}", chatId, e);
-            String requestFailedDetail = ExceptionUtil.traceRealException(e).getMessage();
+            String requestFailedDetail = extractErrorDetail(e);
             WebSocketMessage lastWebSocketMessage = WebSocketMessage.error("chat.request_failed", "Chat request failed: " + requestFailedDetail, Collections.singletonMap("detail", requestFailedDetail));
             LockUtil.lockRun(this::getLock, var -> assistantMessage.setStatus(ChatMessage.MessageStatus.ERROR), chatId.hashCode());
             lastWebSocketMessage.setLastAssistantMessage(assistantMessage);
@@ -690,6 +690,16 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 removeChatContext(chatId);
             }
         }
+    }
+
+    /**
+     * 提取错误详情：取根因 message；message 为空（NPE/连接中断等）时回退异常类名，
+     * 保证下发给前端的 detail 非 null（fastjson 会丢弃 null 值导致前端占位符不被替换）。
+     */
+    private static String extractErrorDetail(Throwable e) {
+        Throwable real = ExceptionUtil.traceRealException(e);
+        String msg = real.getMessage();
+        return StringUtils.isNotBlank(msg) ? msg : real.getClass().getSimpleName();
     }
 
     private void sendMessage(WebSocketSession session, WebSocketMessage message, String chatId) {
@@ -723,7 +733,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 doChat(session, request);
             } catch (Exception e) {
                 log.error("Chat request error", e);
-                sendError(session, "chat.request_failed", "Chat request failed: " + e.getMessage(), Collections.singletonMap("detail", e.getMessage()), request.getChatId());
+                String detail = extractErrorDetail(e);
+                sendError(session, "chat.request_failed", "Chat request failed: " + detail, Collections.singletonMap("detail", detail), request.getChatId());
             } finally {
                 ThreadLocalContext.remove(TraceConstants.WEB_SOCKET_CURRENT_USER_INFO_KEY);
             }

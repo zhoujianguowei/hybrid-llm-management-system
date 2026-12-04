@@ -128,7 +128,8 @@ async function api(path, options = {}) {
 function showAlert(message, type, persistent) {
     if (persistent) {
         const dialogType = type === 'error' ? 'error' : (type === 'warning' ? 'warn' : 'info');
-        showDialog({ type: dialogType, message: message, buttons: [{ label: t('dialog.confirm'), value: 'confirm', primary: true }] });
+        // 遮罩点击关闭走 reject，统一 catch 掉避免 unhandled rejection
+        showDialog({ type: dialogType, message: message, buttons: [{ label: t('dialog.confirm'), value: 'confirm', primary: true }] }).catch(function () {});
     } else {
         // 简单提示统一走 toast 样式
         showToast(message, type === 'warning' ? 'warn' : type, 5000);

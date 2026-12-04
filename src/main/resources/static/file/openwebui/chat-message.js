@@ -1583,8 +1583,16 @@ function handleMessage(data, chatId) {
             updateSendButtonState();
             loadChatModels();
             break;
-        case 'error':
-            showAlert((data.msgKey && hasMsgKey(data.msgKey)) ? t(data.msgKey, data.params) : (data.message || t('chat.error')), 'error');
+        case 'error': {
+            var wsErrText = '';
+            if (data.msgKey && hasMsgKey(data.msgKey)) {
+                wsErrText = t(data.msgKey, data.params);
+                // params 缺失或为 null（fastjson 丢弃 null 值）导致占位符未替换时，回退服务端原文，避免弹窗显示字面 {detail}
+                if (/\{\w+\}/.test(wsErrText)) wsErrText = '';
+            }
+            // 后端流式错误必须用户手动确认才关闭，避免一闪而过遗漏错误内容
+            showAlert(wsErrText || data.message || t('chat.error'), 'error', true);
+        }
             const errStats = data.stats || (data.lastAssistantMessage ? data.lastAssistantMessage.stats : null);
             const errTimestamp = data.lastAssistantMessage ? data.lastAssistantMessage.timestamp : null;
             const errModelName = (data.lastAssistantMessage && data.lastAssistantMessage.modelName) || currentStreamModelName || null;
@@ -1655,7 +1663,9 @@ function handleMessage(data, chatId) {
             break;
         case 'session_expiry':
             sessionExpiryHandled = true;
-            showAlert(t(data.msgKey, data.params) || data.message, 'info');
+            var expiryText = (data.msgKey && hasMsgKey(data.msgKey)) ? t(data.msgKey, data.params) : '';
+            if (/\{\w+\}/.test(expiryText)) expiryText = '';
+            showAlert(expiryText || data.message || t('chat.error'), 'info');
             setTimeout(() => {
                 window.location.reload();
             }, 2000);
