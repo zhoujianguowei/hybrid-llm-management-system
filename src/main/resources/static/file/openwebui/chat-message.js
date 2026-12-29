@@ -860,13 +860,15 @@ function registerMathExtensions() {
 
 registerMathExtensions();
 
-// marked implements CommonMark's strict emphasis rules, which reject two very
+// marked implements CommonMark's strict emphasis rules, which reject three very
 // common LLM boundary patterns:
 //   1. closing run preceded by punctuation and directly followed by text
 //      (`**标题：**内容`): the closing run is left-flanking only.
 //   2. opening run preceded by a word character and immediately followed by
 //      punctuation (`而是**“xxx”**：`): the opening run is not left-flanking.
-// In both cases marked leaves the `**`/`*` as literal characters. Add a lax
+//   3. opening `**` run followed by horizontal whitespace (`** Agent 能力**`):
+//      a delimiter run followed by whitespace is never left-flanking.
+// In all cases marked leaves the `**`/`*` as literal characters. Add a lax
 // fallback so such model output renders as bold/italic as expected.
 function registerEmphasisFallback() {
     if (typeof marked === 'undefined') return;
@@ -912,6 +914,18 @@ function registerEmphasisFallback() {
                 if (!match && prevChar && prevChar.match(/[\p{L}\p{N}]/u)) {
                     match = /^\*{2}([\p{P}\p{S}](?:(?!\*{2})[\s\S])*?)\*{2}(?!\*)/u.exec(src)
                         || /^\*(?!\*)([\p{P}\p{S}](?:(?!\*)[\s\S])*?)\*(?!\*)/u.exec(src);
+                }
+
+                // Opening `**` followed by horizontal whitespace (pattern 3,
+                // e.g. `** Agent 能力**`). Require the closing run to sit
+                // directly behind non-whitespace, non-`*` content, so
+                // multiplication-style `a ** b ** c` / `2 ** 3 ** 4` and lone
+                // `**` never match; `** text **` (closing detached too) stays
+                // literal for the same reason. Single `*` is intentionally not
+                // handled here: `x * y*z` / `2 * 3*4` would be misread as
+                // italics, and strict single-star behavior stays unchanged.
+                if (!match) {
+                    match = /^\*{2}[ \t\u00a0\u3000]+((?:(?!\*{2})[\s\S])*?[^*\s])\*{2}(?!\*)/u.exec(src);
                 }
 
                 if (match) {
