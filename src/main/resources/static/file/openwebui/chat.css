@@ -3686,3 +3686,246 @@ body.html-preview-resizing {
 
 
 
+
+/* ===== 嵌入统一壳 & 置顶区紧凑布局 ===== */
+html.embedded .app-container > .header { display: none !important; }
+html.embedded .app-container { height: 100vh; height: 100dvh; }
+html.embedded .sidebar {
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+}
+html.embedded .sidebar.collapsed { width: 0 !important; min-width: 0 !important; max-width: 0 !important; }
+html.embedded .chat-header { min-height: 52px; padding: 4px 14px; gap: 12px; }
+
+@media (max-width: 1440px) {
+    html.embedded .sidebar { width: 205px; min-width: 205px; max-width: 205px; }
+}
+@media (max-width: 1080px) {
+    html.embedded .sidebar { width: 190px; min-width: 190px; max-width: 190px; }
+    html.embedded .chat-header { padding: 4px 8px; gap: 8px; }
+}
+@media (max-height: 800px) {
+    html.embedded .chat-header { min-height: 44px; padding: 3px 10px; }
+    .pinned-list { max-height: 210px; }
+}
+@media (min-width: 2560px) {
+    html.embedded .sidebar { width: 240px; min-width: 240px; max-width: 240px; }
+}
+@media (min-width: 3840px) {
+    html.embedded .sidebar { width: 260px; min-width: 260px; max-width: 260px; }
+}
+
+/* ===== 聊天侧边栏视觉优化 ===== */
+.sidebar {
+    padding: 10px 8px 8px;
+    gap: 8px;
+    background: var(--card-bg);
+    border-right: 1px solid var(--border-color);
+}
+
+/* 置顶卡片 */
+.pinned-container {
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: none;
+    overflow: hidden;
+}
+.pinned-header {
+    padding: 9px 10px 6px;
+    align-items: center;
+}
+.pinned-header:hover {
+    background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+}
+.pinned-header-left {
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-transform: none;
+    letter-spacing: 0;
+}
+.pinned-header-left i {
+    font-size: 14px;
+    color: var(--primary-color);
+}
+.pinned-count-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+    padding: 1px 7px;
+    border-radius: 999px;
+    line-height: 1.6;
+}
+.pinned-chevron {
+    font-size: 12px;
+    color: var(--text-muted);
+    opacity: 0.65;
+}
+.pinned-header:hover .pinned-chevron {
+    opacity: 1;
+}
+
+.pinned-list {
+    padding: 2px 6px 6px;
+    max-height: 250px;
+    flex: none;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-muted) 28%, transparent) transparent;
+}
+.pinned-list::-webkit-scrollbar {
+    width: 4px;
+}
+.pinned-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+.pinned-list::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+    border-radius: 999px;
+}
+.pinned-list::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+
+.pinned-item {
+    padding: 6px 8px !important;
+    margin-bottom: 2px;
+    border-radius: 8px;
+}
+.pinned-item:hover {
+    background: color-mix(in srgb, var(--primary-color) 7%, transparent) !important;
+}
+.pinned-item.active {
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent) !important;
+    font-weight: 600;
+}
+.pinned-item.active:hover {
+    background: color-mix(in srgb, var(--primary-color) 16%, transparent) !important;
+}
+.pinned-item.active::before {
+    left: 0;
+    width: 3px;
+    height: 60%;
+    border-radius: 2px;
+    background: var(--primary-gradient);
+}
+.pinned-item .conversation-title {
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 2px;
+}
+.pinned-item.active .conversation-title {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+.pinned-item .conversation-meta {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    opacity: 0.9;
+}
+.pinned-item .pinned-item-icon {
+    font-size: 11px;
+    color: var(--primary-color);
+}
+.pinned-item .conversation-actions {
+    right: 2px;
+    padding: 1px 2px 1px 18px;
+    background: linear-gradient(90deg, transparent 0%, var(--bg-color) 45%);
+    border-radius: 8px;
+}
+
+/* 普通会话列表 */
+.conversation-list {
+    padding: 4px 2px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-muted) 28%, transparent) transparent;
+}
+.conversation-list::-webkit-scrollbar {
+    width: 4px;
+}
+.conversation-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+.conversation-list::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+    border-radius: 999px;
+}
+.conversation-list::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+
+.conversation-item {
+    padding: 7px 10px;
+    margin-bottom: 2px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+}
+.conversation-item:hover {
+    background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+}
+.conversation-item.active {
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+    border-color: color-mix(in srgb, var(--primary-color) 16%, transparent);
+    font-weight: 600;
+}
+.conversation-item.active:hover {
+    background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+}
+.conversation-item.active::before {
+    left: 1px;
+    width: 3px;
+    height: 55%;
+    border-radius: 2px;
+    background: var(--primary-gradient);
+}
+.conversation-title {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 3px;
+    gap: 5px;
+    color: var(--text-primary);
+}
+.conversation-item.active .conversation-title {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+.conversation-meta {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+.conversation-meta .session-meta-count {
+    opacity: 0.85;
+}
+.conversation-item .conversation-actions {
+    right: 4px;
+    padding: 1px 2px 1px 18px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, transparent 0%, var(--card-bg) 45%);
+}
+.conversation-item .action-dot {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    border-radius: 6px;
+}
+.conversation-item .action-dot:hover {
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+    color: var(--primary-color);
+    transform: none;
+}
+.sidebar-end-message {
+    padding: 8px 8px 4px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+}
+
+@media (max-height: 800px) {
+    .sidebar { padding: 8px 6px 6px; gap: 6px; }
+    .pinned-list { max-height: 250px; }
+    .conversation-item { padding: 6px 9px; }
+    .pinned-item { padding: 5px 7px !important; }
+}

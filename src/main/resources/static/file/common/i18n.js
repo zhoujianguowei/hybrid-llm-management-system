@@ -21,6 +21,7 @@
     }
 
     currentLang = detectLang();
+    document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
 
     window.getLang = function() {
         return currentLang;

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>if (/[?&]embedded=1/.test(location.search)) document.documentElement.classList.add('embedded');</script>
     <title data-i18n="user.page_title"></title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="vendor/bootstrap-icons/1.11.3/bootstrap-icons.min.css">
@@ -1093,6 +1094,18 @@
             line-height: 14px;
         }
         .error-msg:empty { visibility: hidden; min-height: 0; }
+
+        /* 嵌入统一壳时隐藏自身顶栏，最大化表格区域 */
+        html.embedded .header { display: none !important; }
+        html.embedded .app-container { height: 100vh; height: 100dvh; }
+        html.embedded .main-container { padding: 14px 18px; }
+        html.embedded .toolbar { padding: 8px 12px; margin-bottom: 10px; gap: 8px; }
+        html.embedded .btn { padding: 7px 14px; }
+        @media (max-width: 1440px) { html.embedded .main-container { padding: 12px 14px; } }
+        @media (max-width: 1080px) { html.embedded .main-container { padding: 10px 12px; } html.embedded .btn { padding: 6px 10px; font-size: 12px; } }
+        @media (max-height: 800px) { html.embedded .main-container { padding: 8px 14px; } html.embedded .toolbar { padding: 6px 10px; margin-bottom: 8px; } }
+        @media (min-width: 2560px) { html.embedded .main-container { padding: 18px 24px; } }
+        @media (min-width: 3840px) { html.embedded .main-container { padding: 22px 30px; } }
     </style>
 </head>
 <body>

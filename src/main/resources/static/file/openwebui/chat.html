@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>if (/[?&]embedded=1/.test(location.search)) document.documentElement.classList.add('embedded');</script>
     <title data-i18n="fm.ai_chat"></title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/1.11.3/bootstrap-icons.min.css">
@@ -85,14 +86,8 @@
                     </div>
                 </div>
                 <div class="pinned-list" id="pinnedList"></div>
-                <div class="pinned-load-more" id="pinnedLoadMore" style="display:none">
-                    <button class="btn-load-more" onclick="loadMorePinnedSessions()" data-i18n="chat.load_more"></button>
-                </div>
             </div>
             <div class="conversation-list" id="conversationList"></div>
-            <div class="load-more-container" id="loadMoreContainer" style="display:none">
-                <button class="btn-load-more" onclick="loadMoreSessions()" data-i18n="chat.load_more"></button>
-            </div>
         </aside>
 
         <main class="chat-main">

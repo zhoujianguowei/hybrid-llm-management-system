@@ -142,6 +142,10 @@ function loadUserShareHtml() {
         return;
     }
     _userShareHtmlLoaded = true;
+    // 嵌入统一壳的子页面不再重复注入用户设置弹窗和请求用户信息，壳统一承担
+    if (document.documentElement.classList.contains('embedded')) {
+        return;
+    }
     // 尽早获取用户信息，与 HTML 请求并行
     if (typeof commonApi === 'function') {
         _fetchUserPromise = commonApi('/file/user/current').then(function(r) {
@@ -166,3 +170,12 @@ if (document.readyState === 'loading') {
 
 // API 辅助 — commonApi 已移至 common-api.js
 // 获取当前用户 — 在 user_share.js 加载后由页面自行调用
+
+
+// 统一壳切换主题时同步到嵌入的业务页面
+window.addEventListener('message', function(e) {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'app-theme' && typeof window.setTheme === 'function') {
+        window.setTheme(e.data.theme || 'light');
+    }
+});

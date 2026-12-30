@@ -1,4 +1,7 @@
 let sidebarLoadingMore = false;
+let pinnedLoadingMore = false;
+let pinnedHasMore = false;
+let pinnedScrollListenerAttached = false;
 
 async function newChat() {
     if (!selectedChatModel) {
@@ -90,7 +93,6 @@ async function loadSessionList() {
             sessions.forEach(s => { s.isGenerating = activeChatIds.has(s.chatId); });
             sessionOffset = SESSION_PAGE_SIZE;
             renderSessionList();
-            document.getElementById('loadMoreContainer').style.display = listResult.data.hasMore ? 'block' : 'none';
             initSidebarInfiniteScroll();
         }
         await loadPinnedSessions(activeChatIds);
@@ -137,14 +139,15 @@ async function loadPinnedSessions(activeChatIds) {
                 pinnedSessions.forEach(s => { s.isGenerating = activeChatIds.has(s.chatId); });
             }
             pinnedOffset = PINNED_PAGE_SIZE;
+            pinnedHasMore = !!result.data.hasMore;
             renderPinnedList();
+            initPinnedInfiniteScroll();
             if (result.data.sessions.length > 0) {
                 document.getElementById('pinnedContainer').style.display = 'block';
                 applyPinnedExpanded();
             } else {
                 document.getElementById('pinnedContainer').style.display = 'none';
             }
-            document.getElementById('pinnedLoadMore').style.display = result.data.hasMore ? 'block' : 'none';
         }
     } catch (error) {
         console.error('Load pinned sessions failed:', error);
@@ -155,6 +158,7 @@ function renderPinnedList() {
     const container = document.getElementById('pinnedList');
     const badge = document.getElementById('pinnedCountBadge');
     if (badge) badge.textContent = pinnedSessions.length;
+
     container.innerHTML = pinnedSessions.map(session => {
         const isActive = session.chatId === currentChatSessionId;
        const actions = `
@@ -200,15 +204,12 @@ function renderPinnedList() {
 
 function applyPinnedExpanded() {
     const list = document.getElementById('pinnedList');
-    const loadMore = document.getElementById('pinnedLoadMore');
     const chevron = document.getElementById('pinnedChevron');
     if (pinnedExpanded) {
         list.style.display = 'block';
-        loadMore.style.display = loadMore.style.display !== 'none' ? loadMore.style.display : 'none';
         chevron.style.transform = 'none';
     } else {
         list.style.display = 'none';
-        loadMore.style.display = 'none';
         chevron.style.transform = 'rotate(-90deg)';
     }
 }
@@ -252,6 +253,8 @@ async function saveUserContext(chatContext) {
 }
 
 async function loadMorePinnedSessions() {
+    if (pinnedLoadingMore || !pinnedHasMore) return;
+    pinnedLoadingMore = true;
     try {
         const result = await api('/chat/sessions/pinned', {
             method: 'POST',
@@ -260,14 +263,31 @@ async function loadMorePinnedSessions() {
         });
 
         if (result.success) {
+            const container = document.getElementById('pinnedList');
+            const scrollTopBefore = container ? container.scrollTop : 0;
             pinnedSessions = [...pinnedSessions, ...result.data.sessions];
             pinnedOffset += PINNED_PAGE_SIZE;
+            pinnedHasMore = !!result.data.hasMore;
             renderPinnedList();
-            document.getElementById('pinnedLoadMore').style.display = result.data.hasMore ? 'block' : 'none';
+            if (container) container.scrollTop = scrollTopBefore;
         }
     } catch (error) {
         console.error('Load more pinned sessions failed:', error);
+    } finally {
+        pinnedLoadingMore = false;
     }
+}
+
+function initPinnedInfiniteScroll() {
+    const list = document.getElementById('pinnedList');
+    if (!list || pinnedScrollListenerAttached) return;
+    pinnedScrollListenerAttached = true;
+    list.addEventListener('scroll', () => {
+        if (pinnedLoadingMore || !pinnedHasMore) return;
+        if (list.scrollHeight - list.scrollTop - list.clientHeight < 30) {
+            loadMorePinnedSessions();
+        }
+    });
 }
 
 async function togglePinSession(chatId, type) {
@@ -396,7 +416,6 @@ async function loadMoreSessions() {
               renderSessionList(false);
               if (container) container.scrollTop = scrollTopBefore;
               updateSidebarEndMessage(result.data.hasMore);
-              document.getElementById('loadMoreContainer').style.display = result.data.hasMore ? 'block' : 'none';
           }
      } catch (error) {
          console.error('Load more sessions failed:', error);
