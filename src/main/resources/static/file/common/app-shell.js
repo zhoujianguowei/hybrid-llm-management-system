@@ -287,6 +287,8 @@
             frame.className = 'module-frame';
             frame.setAttribute('title', t(desc.titleKey));
             frame.setAttribute('data-module', id);
+            frame.setAttribute('allowfullscreen', 'true');
+            frame.setAttribute('allow', 'fullscreen; clipboard-write; picture-in-picture');
             frame.src = buildModuleUrl(desc, extraHash);
             frame.addEventListener('load', function () {
                 frame.classList.remove('loading');

@@ -135,27 +135,73 @@
         .view-toggle-btn:hover { color: var(--primary-color); }
         .view-toggle-btn.active { background: var(--hover-bg); color: var(--primary-color); }
         .view-toggle-btn:first-child { border-right: 1px solid var(--border-color); }
-        .file-grid { display: none; flex: 1; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(var(--grid-min), 1fr)); gap: 8px; padding: 16px; align-content: start; user-select: none; -webkit-user-select: none; --grid-min: 140px; --grid-icon: 80px; --grid-icon-font: 56px; --grid-icon-pad: 8px 8px 6px; }
+        /* 平铺视图参考 Ubuntu 文件管理器：卡片内预留统一的预览区高度，图片/视频缩略图铺满预览区；
+           小/中/大/特大档位同步调整卡片宽度与预览区高度，避免缩略图缩在固定小图标框里 */
+        .file-grid { display: none; flex: 1; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(var(--grid-min), 1fr)); gap: 12px; padding: 18px; align-content: start; user-select: none; -webkit-user-select: none;
+            --grid-min: 168px; --grid-preview-height: 120px; --grid-icon: 72px; --grid-icon-font: 48px; --grid-icon-pad: 10px; }
         .file-grid.active { display: grid; }
-        /* Windows 资源管理器同款图标档位：小/中(默认)/大/特大，尺寸全部走变量，卡片与缩略图随框同步；
-           字形约占图标框 70%，四周留白只来自少量内边距，免得"图小框大"显得空 */
-        .file-grid.size-sm { --grid-min: 104px; --grid-icon: 44px; --grid-icon-font: 30px; --grid-icon-pad: 6px 6px 4px; }
-        .file-grid.size-lg { --grid-min: 196px; --grid-icon: 120px; --grid-icon-font: 84px; }
-        .file-grid.size-xl { --grid-min: 300px; --grid-icon: 184px; --grid-icon-font: 128px; --grid-icon-pad: 10px 10px 8px; }
-        .file-card { background: var(--card-bg); border: 1px solid transparent; border-radius: 8px; padding: 0; text-align: center; cursor: pointer; transition: all 0.15s; display: flex; flex-direction: column; position: relative; box-shadow: none; outline: 1px solid var(--border-color); }
-        .file-card:hover { background: var(--hover-bg); border-color: var(--primary-color); outline-color: var(--primary-color); }
-        .file-card.selected { background: rgba(99, 102, 241, 0.12); border-color: var(--primary-color); outline-color: var(--primary-color); }
-        .file-card .card-icon-area { display: flex; align-items: center; justify-content: center; padding: var(--grid-icon-pad); }
-        .file-card .card-icon-area .icon-wrapper { display: flex; align-items: center; justify-content: center; position: relative; }
-        /* 平铺视图是"看内容"的场景：中档图标框 80px、字形 56px（目录是 svg 撑满框），档位切换见上方 .size-* 变量 */
-        .file-card .file-icon { font-size: var(--grid-icon-font); }
+        .file-grid.size-sm { --grid-min: 124px; --grid-preview-height: 84px; --grid-icon: 46px; --grid-icon-font: 32px; --grid-icon-pad: 6px; gap: 8px; padding: 12px; }
+        .file-grid.size-lg { --grid-min: 228px; --grid-preview-height: 168px; --grid-icon: 104px; --grid-icon-font: 68px; --grid-icon-pad: 12px; gap: 14px; padding: 20px; }
+        .file-grid.size-xl { --grid-min: 336px; --grid-preview-height: 250px; --grid-icon: 160px; --grid-icon-font: 100px; --grid-icon-pad: 16px; gap: 16px; padding: 24px; }
+        .file-card { background: transparent; border: 1px solid transparent; border-radius: 14px; padding: 4px; text-align: center; cursor: pointer; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; position: relative; box-shadow: none; outline: none; box-sizing: border-box; }
+        .file-card:hover { background: var(--hover-bg); border-color: color-mix(in srgb, var(--primary-color) 45%, transparent); }
+        .file-card.selected { background: color-mix(in srgb, var(--primary-color) 12%, transparent); border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color) inset; }
+        .file-card .card-icon-area { display: flex; align-items: center; justify-content: center; padding: var(--grid-icon-pad); width: 100%; height: var(--grid-preview-height); flex: 0 0 auto; box-sizing: border-box; position: relative; overflow: hidden; border-radius: 10px; }
+        .file-card .card-icon-area .icon-wrapper { display: flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; }
+        .file-card .file-icon { font-size: var(--grid-icon-font); line-height: 1; }
+        .file-card .file-icon svg { width: var(--grid-icon); height: var(--grid-icon); display: block; }
         .file-card.type-directory .card-icon-area .icon-wrapper { width: var(--grid-icon); height: var(--grid-icon); }
         .file-card.type-file .card-icon-area .icon-wrapper { width: var(--grid-icon); height: var(--grid-icon); }
         /* 缩略图覆盖层（列表与网格共用）：绝对定位铺满 icon-wrapper，不参与布局；加载失败时移除，露出垫在下面的图标 */
         .icon-wrapper .card-thumb { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: var(--hover-bg); }
-        .file-card .card-info { padding: 0 10px 10px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
-        .file-card .card-name { font-size: 12px; color: var(--text-primary); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
-        .file-card .card-actions { display: none; position: absolute; top: 4px; right: 4px; gap: 2px; z-index: 5; }
+        /* 图片/视频卡片：预览区不再是小图标框，缩略图铺满整个预览区 */
+        .file-card.type-image .card-icon-area,
+        .file-card.type-video .card-icon-area {
+            padding: 2px;
+            align-items: stretch;
+            justify-content: stretch;
+            background: var(--bg-color);
+        }
+        .file-card.type-image .card-icon-area .icon-wrapper,
+        .file-card.type-video .card-icon-area .icon-wrapper {
+            width: 100%;
+            height: 100%;
+            border-radius: 9px;
+            overflow: hidden;
+            background: var(--bg-color);
+        }
+        .file-card.type-image .card-icon-area .card-thumb,
+        .file-card.type-video .card-icon-area .card-thumb {
+            border-radius: 9px;
+            background: var(--bg-color);
+        }
+        .file-card.type-image .card-icon-area .file-icon,
+        .file-card.type-video .card-icon-area .file-icon {
+            font-size: calc(var(--grid-preview-height) * 0.34);
+            color: var(--text-muted);
+        }
+        .media-play-badge {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: calc(var(--grid-preview-height) * 0.28);
+            height: calc(var(--grid-preview-height) * 0.28);
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.62);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: calc(var(--grid-preview-height) * 0.14);
+            pointer-events: none;
+            z-index: 2;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        .file-card .card-info { padding: 7px 4px 3px; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+        .file-card .card-name { font-size: 13px; color: var(--text-primary); line-height: 1.35; min-height: calc(1.35em * 2); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
+        .file-card .card-actions { display: none; position: absolute; top: 8px; right: 8px; gap: 2px; z-index: 5; }
         .file-card:hover .card-actions { display: flex; }
         .file-card .card-action-btn { width: 28px; height: 28px; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all 0.2s; background: var(--card-bg); color: var(--text-secondary); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
         .file-card .card-action-btn:hover { color: white; }
@@ -1080,7 +1126,7 @@
             const previewSrc = API_BASE + '/file/preview?path=' + encodedPath + '&' + getSessionParam();
             if (file.type === 'video') {
                 if (VIDEO_THUMB_MIME_TYPES.indexOf(file.mimeType || '') === -1) return '';
-                return '<canvas class="card-thumb card-thumb-video" width="256" height="256" data-video-src="' + escapeAttr(previewSrc) + '"></canvas>';
+                return '<canvas class="card-thumb card-thumb-video" width="256" height="192" data-video-src="' + escapeAttr(previewSrc) + '"></canvas>';
             }
             if (file.type !== 'image') return '';
             const useThumbnail = THUMBNAIL_MIME_TYPES.indexOf(file.mimeType || '') !== -1;
@@ -1095,7 +1141,8 @@
         }
         function cardIconAreaHtml(file, isDir) {
             const iconHtml = '<div class="icon-wrapper"><span class="file-icon">' + getDetailedFileIcon(file, isDir) + '</span>';
-            return '<div class="card-icon-area">' + iconHtml + (isDir ? '' : thumbOverlayHtml(file)) + '</div></div>';
+            const playBadge = !isDir && file.type === 'video' ? '<span class="media-play-badge"><i class="bi bi-play-fill"></i></span>' : '';
+            return '<div class="card-icon-area">' + iconHtml + (isDir ? '' : thumbOverlayHtml(file)) + '</div>' + playBadge + '</div>';
         }
         function onCardThumbError(img) {
             if (img.dataset.fallback) { img.remove(); return; }
@@ -1136,9 +1183,20 @@
                     const vw = video.videoWidth;
                     const vh = video.videoHeight;
                     if (vw > 0 && vh > 0) {
+                        // 统一按 4:3 预览区裁切填充，避免竖屏/16:9 视频在卡片里变形或留黑边
                         canvas.width = 256;
-                        canvas.height = Math.max(1, Math.round(256 * vh / vw));
-                        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                        canvas.height = 192;
+                        const targetAspect = canvas.width / canvas.height;
+                        const videoAspect = vw / vh;
+                        let sx = 0, sy = 0, sw = vw, sh = vh;
+                        if (videoAspect > targetAspect) {
+                            sw = vh * targetAspect;
+                            sx = (vw - sw) / 2;
+                        } else {
+                            sh = vw / targetAspect;
+                            sy = (vh - sh) / 2;
+                        }
+                        canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
                     } else {
                         ok = false;
                     }
@@ -1993,10 +2051,9 @@
         });
         // 浏览器全屏被 Esc 等外部方式退出时同步弹窗状态（此前 .fullscreen/.ui-idle 会残留、控件再也看不见）
         document.addEventListener('fullscreenchange', function() {
-            // 原生控件上的 ⛶ 会把视频元素自己推进原生全屏（正是画面错乱的源头）——检测到就立刻退出，
-            // 随后全屏元素清空的 fullscreenchange 会把弹窗拉回窗口态，控件随恢复
+            // 视频原生控件上的全屏按钮直接走浏览器原生 video 全屏，保证视频内部全屏按钮可用；
+            // 退出时 fullscreenElement 为空再由下面的统一逻辑收尾
             if (document.fullscreenElement && document.fullscreenElement.id === 'previewVideoElement') {
-                if (document.exitFullscreen) document.exitFullscreen().catch(function() {});
                 return;
             }
             if (!document.fullscreenElement) exitPreviewFullscreen();
@@ -2313,20 +2370,19 @@
 
         let currentTheme = localStorage.getItem('fileManagerTheme') || 'light';
         let sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-        document.addEventListener('fullscreenchange', () => {
-            const modal = document.getElementById('previewModal');
-            const btn = document.getElementById('previewFullscreenBtn');
-            if (!document.fullscreenElement) {
-                modal.classList.remove('fullscreen');
-                btn.innerHTML = '<i class="bi bi-fullscreen"></i>';
-                btn.title = '';
-            }
-        });
-        // 键盘支持（此前整页没有任何 keydown 监听）：预览 Esc 关闭、左右键翻页；其余弹层 Esc 关闭。
+        // 键盘支持（此前整页没有任何 keydown 监听）：预览 Esc 关闭或退出全屏、左右键翻页；其余弹层 Esc 关闭。
         // 按"最上层弹层优先"的顺序处理，避免一次按键同时关掉两层。
         document.addEventListener('keydown', function(event) {
             if (document.getElementById('previewModal').classList.contains('active')) {
-                if (event.key === 'Escape') { event.preventDefault(); closePreview(); return; }
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    if (document.getElementById('previewModal').classList.contains('fullscreen')) {
+                        exitPreviewFullscreen();
+                    } else {
+                        closePreview();
+                    }
+                    return;
+                }
                 const tag = ((event.target && event.target.tagName) || '').toLowerCase();
                 if (tag === 'input' || tag === 'textarea' || (event.target && event.target.isContentEditable)) return;
                 if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
