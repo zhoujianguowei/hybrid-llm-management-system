@@ -98,19 +98,26 @@ body {
 }
 
 .rail-btn.active {
-    background: var(--hover-bg);
+    background: color-mix(in srgb, var(--primary-color) 16%, transparent);
     color: var(--primary-color);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
+.rail-btn.active:hover {
+    background: color-mix(in srgb, var(--primary-color) 22%, transparent);
+}
+
+/* 选中指示线放在按钮内侧，避免贴住屏幕左边缘不可见 */
 .rail-btn.active::before {
     content: '';
     position: absolute;
-    left: -6px;
-    top: 8px;
-    bottom: 8px;
+    left: 4px;
+    top: 7px;
+    bottom: 7px;
     width: 3px;
-    border-radius: 0 3px 3px 0;
+    border-radius: 999px;
     background: var(--primary-gradient);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--primary-color) 45%, transparent);
 }
 
 .rail-btn .rail-tip {

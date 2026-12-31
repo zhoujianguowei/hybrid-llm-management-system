@@ -10,13 +10,17 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.function.BiFunction;
 import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +29,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class CoreFileOperationServiceImpl implements CoreFileOperationService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CoreFileOperationServiceImpl.class);
+    private static final int COPY_BUFFER_SIZE = 64 * 1024;
+    private static final long COPY_CHUNK_SIZE = 1024 * 1024L;
 
     public boolean isTerminated(String status) {
         return FileTaskConstants.STATUS_COMPLETED.equals(status)
@@ -98,6 +104,12 @@ public class CoreFileOperationServiceImpl implements CoreFileOperationService {
 
     @Override
     public ItemResult copyFile(String sourcePath, String targetPath) throws IOException {
+        return copyFile(sourcePath, targetPath, null);
+    }
+
+    @Override
+    public ItemResult copyFile(String sourcePath, String targetPath,
+                               BiFunction<Throwable, Long, Boolean> progressCallback) throws IOException {
         Path target = validateSourceAndTarget(sourcePath, targetPath);
         if (target == null) {
             return ItemResult.SKIP;
@@ -119,33 +131,122 @@ public class CoreFileOperationServiceImpl implements CoreFileOperationService {
         }
         File sourceFile = new File(sourcePath);
         File targetFile = target.toFile();
-        try {
-            FileUtil.copy(sourceFile, targetFile, true);
-        } catch (RuntimeException e) {
-            // 清理写了一半的文件后原样抛出
-            targetFile.delete();
+        boolean cancelled = false;
+        try (FileChannel in = FileChannel.open(source, StandardOpenOption.READ);
+             FileChannel out = FileChannel.open(target, StandardOpenOption.CREATE,
+                     StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+            long size = in.size();
+            long position = 0L;
+            while (position < size) {
+                long count = Math.min(COPY_CHUNK_SIZE, size - position);
+                long transferred = in.transferTo(position, count, out);
+                if (transferred <= 0) {
+                    // 某些文件系统不支持 transferTo 时退化为带缓冲通道读写
+                    transferred = copyWithBuffer(in, out, position, size - position, progressCallback);
+                    if (transferred < 0) {
+                        cancelled = true;
+                        break;
+                    }
+                    if (transferred == 0) {
+                        break;
+                    }
+                    position += transferred;
+                    continue;
+                }
+                position += transferred;
+                if (progressCallback != null) {
+                    Boolean keepGoing = progressCallback.apply(null, transferred);
+                    if (Boolean.FALSE.equals(keepGoing)) {
+                        cancelled = true;
+                        break;
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            if (progressCallback != null) {
+                try {
+                    progressCallback.apply(e, 0L);
+                } catch (RuntimeException ignored) {
+                }
+            }
+            try {
+                Files.deleteIfExists(target);
+            } catch (IOException ignored) {
+            }
             throw e;
         }
-        // hutool 的 copy 不保留 mtime，手动恢复
+        if (cancelled) {
+            try {
+                Files.deleteIfExists(target);
+            } catch (IOException ignored) {
+            }
+            return ItemResult.CANCELLED;
+        }
+        // 复制不保留 mtime，手动恢复
         targetFile.setLastModified(sourceFile.lastModified());
         return ItemResult.SUCCESS;
     }
 
+    /**
+     * transferTo 返回 0 时的通道缓冲兜底；返回本次复制字节数，回调取消返回 -1。
+     */
+    private long copyWithBuffer(FileChannel in, FileChannel out, long position, long remaining,
+                                BiFunction<Throwable, Long, Boolean> progressCallback) throws IOException {
+        ByteBuffer buffer = ByteBuffer.allocateDirect(COPY_BUFFER_SIZE);
+        long copied = 0L;
+        in.position(position);
+        out.position(position);
+        while (copied < remaining) {
+            buffer.clear();
+            buffer.limit((int) Math.min(buffer.capacity(), remaining - copied));
+            int read = in.read(buffer);
+            if (read <= 0) {
+                break;
+            }
+            buffer.flip();
+            while (buffer.hasRemaining()) {
+                out.write(buffer);
+            }
+            copied += read;
+            if (progressCallback != null) {
+                Boolean keepGoing = progressCallback.apply(null, (long) read);
+                if (Boolean.FALSE.equals(keepGoing)) {
+                    return -1L;
+                }
+            }
+        }
+        return copied;
+    }
+
     @Override
     public ItemResult moveFile(String sourcePath, String targetPath) throws IOException {
+        return moveFile(sourcePath, targetPath, null);
+    }
+
+    @Override
+    public ItemResult moveFile(String sourcePath, String targetPath,
+                               BiFunction<Throwable, Long, Boolean> progressCallback) throws IOException {
         Path target = validateSourceAndTarget(sourcePath, targetPath);
         if (target == null) {
             return ItemResult.SKIP;
         }
         Path source = Paths.get(sourcePath);
+        if (FileOperationUtils.isCrossDeviceMove(source, target)) {
+            // 跨盘：直接走复制 + 删除，支持进度回调与取消
+            ItemResult copyResult = copyFile(sourcePath, target.toString(), progressCallback);
+            if (copyResult == ItemResult.SUCCESS) {
+                Files.delete(source);
+            }
+            return copyResult;
+        }
         try {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException atomicEx) {
             if (!FileOperationUtils.isCrossDeviceMoveError(atomicEx)) {
                 throw atomicEx;
             }
-            // 跨设备：复制+删除兜底
-            ItemResult copyResult = copyFile(sourcePath, target.toString());
+            // 预检测无法识别跨盘时，仍按跨设备异常兜底复制+删除
+            ItemResult copyResult = copyFile(sourcePath, target.toString(), progressCallback);
             if (copyResult == ItemResult.SUCCESS) {
                 Files.delete(source);
             }

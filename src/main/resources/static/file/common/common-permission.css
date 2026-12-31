@@ -1,5 +1,9 @@
 .permission-denied-overlay {
-    display: none;
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, visibility 0s linear 0.18s;
     position: fixed;
     top: 0;
     left: 0;
@@ -16,6 +20,10 @@
 
 .permission-denied-overlay.active {
     display: flex;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.18s ease, visibility 0s;
 }
 
 .permission-denied-overlay i {

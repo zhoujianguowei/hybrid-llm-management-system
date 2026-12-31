@@ -221,8 +221,8 @@
         .action-btn-rename:hover { background: #f59e0b; color: white; }
         .action-btn-delete { border-color: #ef4444; color: #ef4444; }
         .action-btn-delete:hover { background: #ef4444; color: white; }
-        .preview-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; padding-top: 56px; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; }
-        .preview-modal.active { display: flex; }
+        .preview-modal { display: flex; visibility: hidden; pointer-events: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; padding-top: 56px; background: transparent; z-index: 1000; align-items: center; justify-content: center; transition: none; }
+        .preview-modal.active { display: flex; visibility: visible; pointer-events: auto; transition: none; }
         /* 顶部 56px 是给窗口态外侧工具条预留的挂放带（短视口也不会被顶边裁切）；全屏态工具条回内侧，带子清零 */
         .preview-modal.fullscreen { background: var(--bg-color); padding-top: 0; }
         .preview-content { max-width: 90%; max-height: 90%; position: relative; display: flex; align-items: center; justify-content: center; }
@@ -260,9 +260,9 @@
         .preview-audio-card .audio-icon { width: 96px; height: 96px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 44px; color: #fff; background: linear-gradient(140deg, #8b5cf6, #6366f1); box-shadow: 0 10px 24px rgba(99,102,241,0.35); }
         .preview-audio-card .audio-name { font-weight: 600; font-size: 15px; color: var(--text-primary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
         .preview-audio-card audio { width: 100%; }
-        .preview-image { max-width: 90vw; max-height: 82vh; object-fit: contain; }
-        .preview-modal.fullscreen .preview-image { max-width: 100%; max-height: 100vh; }
-        .preview-pdf { width: 90vw; height: 82vh; min-height: 400px; max-height: 100vh; border: none; border-radius: 8px; }
+        .preview-image { max-width: 90vw; max-height: 82vh; object-fit: contain; border-radius: 8px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
+        .preview-modal.fullscreen .preview-image { max-width: 100%; max-height: 100vh; border-radius: 0; box-shadow: none; }
+        .preview-pdf { width: 90vw; height: 82vh; min-height: 400px; max-height: 100vh; border: none; border-radius: 8px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
         .preview-modal.fullscreen .preview-pdf { width: 100%; height: 100vh; border-radius: 0; }
         /* 文档类预览（文本/代码/Markdown）统一容器：头部文件名与操作、中部滚动区、底部统计条 */
         .preview-doc { display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.35); width: min(1060px, 92vw); max-height: 86vh; overflow: hidden; }
@@ -325,9 +325,8 @@
         .markdown-body img { max-width: 100%; }
         .markdown-body a { color: var(--primary-color); }
         .markdown-body hr { border: none; border-top: 1px solid var(--border-color); margin: 1.5em 0; }
-        .confirm-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
-        .confirm-modal.active { display: flex; animation: modalFadeIn 0.2s ease; }
-        .confirm-dialog { animation: modalSlideUp 0.25s ease; }
+        .confirm-modal { display: flex; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, visibility 0s linear 0.18s; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .confirm-modal.active { display: flex; visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.18s ease, visibility 0s; }
         .confirm-dialog { background: var(--card-bg); padding: 28px 32px; border-radius: 16px; max-width: 420px; text-align: center; box-shadow: var(--shadow-lg); }
         .confirm-dialog h3 { margin-bottom: 12px; color: var(--text-primary); font-size: 18px; }
         .confirm-dialog p { color: var(--text-secondary); margin-bottom: 24px; font-size: 14px; line-height: 1.6; }
@@ -358,7 +357,7 @@
         .toolbar-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #ef4444; color: white; font-size: 10px; font-weight: 700; margin-left: 4px; vertical-align: top; }
         .task-status.completed { color: var(--icon-image); }
         .task-status.failed { color: #ef4444; }
-        .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--primary-color); border-radius: 50%; border-top-color: transparent; animation: spin 0.8s linear infinite; margin-right: 6px; will-change: transform; }
+        span.loading { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--primary-color); border-radius: 50%; border-top-color: transparent; animation: spin 0.8s linear infinite; margin-right: 6px; will-change: transform; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes deleteProgressIndeterminate { 0% { left: -30%; } 100% { left: 100%; } }
         /* 切目录时的加载反馈：顶部不确定进度条 + 列表区变淡。
@@ -368,7 +367,7 @@
         .dir-progress::after { content: ''; position: absolute; top: 0; left: -40%; width: 40%; height: 100%; background: var(--primary-gradient); box-shadow: 0 0 8px rgba(99,102,241,0.55); animation: dirProgressSlide 1.1s ease-in-out infinite; }
         @keyframes dirProgressSlide { 0% { left: -40%; } 100% { left: 100%; } }
         .file-view-wrapper { transition: opacity 0.15s ease; }
-        .file-view-wrapper.loading { opacity: 0.45; pointer-events: none; }
+        .file-view-wrapper.dir-loading { opacity: 0.45; pointer-events: none; }
         .toolbar-btn-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--primary-color); color: #fff; font-size: 11px; line-height: 1; margin-left: 4px; }
         /* 嵌入统一壳时隐藏自身顶栏，只保留文件上下文侧栏与内容区 */
         html.embedded .header { display: none !important; }
@@ -389,9 +388,12 @@
         @media (max-height: 800px) { .breadcrumb-container { padding: 6px 16px; } .toolbar { padding: 6px 16px; gap: 6px; } .btn { padding: 5px 11px; font-size: 12px; } .file-table th { padding: 8px 12px; } .file-table td { padding: 6px 12px; } .sidebar-item { padding: 6px 12px; } }
         @media (min-width: 2560px) { :root { --sidebar-width: 230px; } body { font-size: 15px; } .header h1 { font-size: 22px; } .file-table th { font-size: 14px; padding: 12px 18px; } .file-table td { font-size: 15px; padding: 10px 18px; } .toolbar { padding: 10px 22px; } .btn { padding: 8px 14px; font-size: 14px; } }
         @media (min-width: 3840px) { :root { --sidebar-width: 250px; } body { font-size: 16px; } .header h1 { font-size: 26px; } .file-table th, .file-table td { padding: 12px 20px; } }
-        .upload-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
-        .upload-modal.active { display: flex; }
+        .upload-modal { display: flex; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, visibility 0s linear 0.18s; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .upload-modal.active { display: flex; visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.18s ease, visibility 0s; }
         .upload-dialog { background: var(--card-bg); border-radius: 16px; width: 600px; max-width: 90%; height: 80vh; min-height: 400px; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); }
+        .upload-modal .upload-dialog { transform: translateY(12px) scale(0.98); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease; }
+        .upload-modal.active .upload-dialog { transform: translateY(0) scale(1); opacity: 1; }
+        .upload-modal:not(.active) .upload-dialog { pointer-events: none; }
         .upload-header { background: var(--primary-gradient); color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
         .upload-header h3 { margin: 0; font-size: 17px; font-weight: 600; }
         .upload-close { background: none; border: none; color: white; font-size: 22px; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
@@ -439,11 +441,12 @@
         .overwrite-checkbox { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
         .overwrite-checkbox input { cursor: pointer; }
         .footer-buttons { display: flex; gap: 8px; }
-    .app-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1200; align-items: center; justify-content: center; }
-    .app-modal.active { display: flex; animation: modalFadeIn 0.2s ease; }
-    @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .modal-dialog { background: var(--card-bg); border-radius: 16px; width: 420px; max-width: 90%; margin: 1.75rem auto; box-shadow: var(--shadow-lg); overflow: hidden; pointer-events: auto; animation: modalSlideUp 0.25s ease; }
-    @keyframes modalSlideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .app-modal { display: flex; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, visibility 0s linear 0.18s; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1200; align-items: center; justify-content: center; }
+    .app-modal.active { display: flex; visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.18s ease, visibility 0s; animation: none; }
+    .modal-dialog { background: var(--card-bg); border-radius: 16px; width: 420px; max-width: 90%; margin: 1.75rem auto; box-shadow: var(--shadow-lg); overflow: hidden; pointer-events: auto; animation: none; }
+    .app-modal .modal-dialog { transform: translateY(12px) scale(0.98); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease; }
+    .app-modal.active .modal-dialog { transform: translateY(0) scale(1); opacity: 1; }
+    .app-modal:not(.active) .modal-dialog { pointer-events: none; }
     .create-folder-dialog, .rename-dialog { width: 400px; }
     .create-folder-dialog .modal-header, .rename-dialog .modal-header { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); }
     .create-folder-dialog .input-wrap, .rename-dialog .input-wrap { position: relative; display: flex; align-items: center; }
@@ -473,8 +476,11 @@
     .form-group label { display: block; margin-bottom: 8px; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
     .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; background: var(--bg-color); color: var(--text-primary); outline: none; }
     .form-control:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px var(--hover-bg); }
-    .perm-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1100; align-items: center; justify-content: center; }
-    .perm-modal.active { display: flex; }
+    .perm-modal { display: flex; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, visibility 0s linear 0.18s; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1100; align-items: center; justify-content: center; }
+    .perm-modal.active { display: flex; visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.18s ease, visibility 0s; }
+    .perm-modal .perm-dialog { transform: translateY(12px) scale(0.98); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease; }
+    .perm-modal.active .perm-dialog { transform: translateY(0) scale(1); opacity: 1; }
+    .perm-modal:not(.active) .perm-dialog { pointer-events: none; }
     #permPathEditModal { z-index: 1300; }
     #permHelpModal { z-index: 1500; }
     .perm-dialog { background: var(--card-bg); border-radius: 16px; width: 60vw; max-width: 95vw; height: 70vh; min-height: 400px; max-height: 95vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); }
@@ -559,7 +565,7 @@
                         <div class="toolbar-group"><label class="filter-checkbox"><input type="checkbox" id="showHidden" onchange="applyFilters()"><span data-i18n="fm.show_hidden"></span></label></div>
                         <div class="toolbar-group"><div class="sort-info"><select id="sortFieldSelect" class="sort-field-select" onchange="sortBy(this.value)"></select><button class="sort-toggle" id="sortOrderBtn" onclick="toggleSortOrder()" title="" data-i18n="fm.toggle_sort" data-i18n-attr="title"><i class="bi bi-sort-down"></i></button></div></div>
                         <div class="toolbar-group"><div class="search-box" id="searchBox"><i class="bi bi-search search-icon"></i><input type="text" id="searchInput" data-i18n="fm.search_placeholder" data-i18n-attr="placeholder" placeholder="" oninput="handleSearch()" onkeydown="handleSearchKeydown(event)"><button class="clear-btn" onclick="clearSearch()"><i class="bi bi-x-lg"></i></button></div></div>
-                        <div class="toolbar-group"><div class="view-toggle"><button class="view-toggle-btn active" id="viewListBtn" onclick="setView('list')"><i class="bi bi-list-ul"></i> <span data-i18n="fm.view_list"></span></button><button class="view-toggle-btn" id="viewGridBtn" onclick="setView('grid')" title="" data-i18n="fm.grid_size_hint" data-i18n-attr="title"><i class="bi bi-grid-fill"></i> <span data-i18n="fm.view_grid"></span></button></div></div>
+                        <div class="toolbar-group"><div class="view-toggle"><button class="view-toggle-btn" id="viewListBtn" onclick="setView('list')"><i class="bi bi-list-ul"></i> <span data-i18n="fm.view_list"></span></button><button class="view-toggle-btn active" id="viewGridBtn" onclick="setView('grid')" title="" data-i18n="fm.grid_size_hint" data-i18n-attr="title"><i class="bi bi-grid-fill"></i> <span data-i18n="fm.view_grid"></span></button></div></div>
 <div class="toolbar-group"><button class="btn btn-primary" onclick="showUploadModal()" id="uploadToolbarBtn"><i class="bi bi-upload"></i> <span data-i18n="fm.upload"></span> <span class="toolbar-badge" id="uploadToolbarBadge" style="display:none">0</span></button></div>
                            <div class="toolbar-group"><button class="btn btn-secondary" onclick="showTasks()" id="taskToolbarBtn"><i class="bi bi-list-task"></i><span data-i18n="fm.download_tasks"></span><span class="toolbar-btn-badge" id="taskToolbarBadge" style="display:none">0</span></button></div>
                     </div>
@@ -606,6 +612,7 @@
     <link rel="stylesheet" href="common/common.css">
     <link rel="stylesheet" href="common/common-dialog.css">
     <link rel="stylesheet" href="common/modals.css">
+    <link rel="stylesheet" href="file_operation.css">
     <script src="common/messages.js"></script>
     <script src="common/i18n.js"></script>
     <script src="vendor/bootstrap/js/bootstrap.bundle.min.js" onerror="window.__bootstrapLoadFailed=true"></script>
@@ -821,13 +828,13 @@
             dirLoadingTimer = setTimeout(function() {
                 dirLoadingTimer = null;
                 document.getElementById('dirProgress').classList.add('active');
-                document.querySelector('.file-view-wrapper').classList.add('loading');
+                document.querySelector('.file-view-wrapper').classList.add('dir-loading');
             }, 150);
         }
         function hideDirLoading() {
             if (dirLoadingTimer) { clearTimeout(dirLoadingTimer); dirLoadingTimer = null; }
             document.getElementById('dirProgress').classList.remove('active');
-            document.querySelector('.file-view-wrapper').classList.remove('loading');
+            document.querySelector('.file-view-wrapper').classList.remove('dir-loading');
         }
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
@@ -1603,19 +1610,35 @@
         function isPreviewable(mimeType) {
             if (!mimeType) return false;
             if (mimeType.startsWith('image/') || mimeType.startsWith('audio/')) return true;
-            if (mimeType.startsWith('video/') || mimeType === 'video/x-matroska') return true;
+            // 仅浏览器可直接播放的视频容器才尝试预览；avi/wmv/flv/mkv 等直接提示不支持，避免打开弹窗后又立刻报错关闭造成闪烁
+            if (mimeType.startsWith('video/')) return VIDEO_THUMB_MIME_TYPES.indexOf(mimeType) !== -1;
             if (mimeType.startsWith('text/') || mimeType === 'application/json' || mimeType === 'application/javascript' || mimeType === 'application/xml' || mimeType === 'text/markdown') return true;
             if (mimeType === 'application/pdf') return true;
             return false;
         }
-        // 预览上下文：支持在当前列表里翻页（← / →）、Esc 或点遮罩关闭、底部显示文件名与大小
+        // 预览上下文：翻页导航只针对图片（上一个/下一个都是图片；首张无上一个、末张无下一个），
+        // 其他文件类型不显示导航按钮；Esc 或点遮罩关闭、底部显示文件名与大小
         let previewNavItems = null, previewIndex = -1, previewSeq = 0, currentPreviewPath = '';
+        function findPreviewItemByPath(path) {
+            const items = visibleFiles || [];
+            for (let i = 0; i < items.length; i++) {
+                if (items[i] && items[i].path === path) return items[i];
+            }
+            return null;
+        }
         function openPreview(path, mimeType) {
-            const items = visibleFiles.filter(function(f) { return !f.isDirectory && isPreviewable(f.mimeType); });
-            let index = -1;
-            for (var i = 0; i < items.length; i++) { if (items[i].path === path) { index = i; break; } }
-            previewNavItems = items.length > 1 ? items : null;
-            previewIndex = index;
+            if (mimeType && mimeType.startsWith('image/')) {
+                const images = visibleFiles.filter(function(f) {
+                    return !f.isDirectory && f.mimeType && f.mimeType.startsWith('image/');
+                });
+                let index = -1;
+                for (let i = 0; i < images.length; i++) { if (images[i].path === path) { index = i; break; } }
+                previewNavItems = images.length > 1 && index >= 0 ? images : null;
+                previewIndex = previewNavItems ? index : -1;
+            } else {
+                previewNavItems = null;
+                previewIndex = -1;
+            }
             previewFile(path, mimeType);
         }
         function previewPrev() { previewStep(-1); }
@@ -1635,7 +1658,7 @@
         // isDoc：文本/代码/markdown 有自己的面板头，底部信息胶囊让位，翻页计数改画进面板页脚
         function updatePreviewInfo(isDoc) {
             const info = document.getElementById('previewInfo');
-            const item = previewNavItems && previewIndex >= 0 ? previewNavItems[previewIndex] : null;
+            const item = findPreviewItemByPath(currentPreviewPath);
             const name = item && item.name ? item.name : String(currentPreviewPath.split(/[\\/]/).pop() || '');
             document.getElementById('previewFileName').textContent = name;
             info.title = name;
@@ -1801,12 +1824,12 @@
             return (lines.length > 1 && lines[lines.length - 1] === '') ? lines.length - 1 : lines.length;
         }
         function getPreviewDisplayName() {
-            const item = previewNavItems && previewIndex >= 0 ? previewNavItems[previewIndex] : null;
+            const item = findPreviewItemByPath(currentPreviewPath);
             if (item && item.name) return item.name;
             return String(currentPreviewPath.split(/[\\/]/).pop() || '');
         }
         function getPreviewDisplaySize() {
-            const item = previewNavItems && previewIndex >= 0 ? previewNavItems[previewIndex] : null;
+            const item = findPreviewItemByPath(currentPreviewPath);
             return (item && typeof item.size === 'number') ? item.size : -1;
         }
         function buildCodeView(text) {
@@ -1979,6 +2002,8 @@
             previewIndex = -1;
             currentPreviewPath = '';
             document.getElementById('previewInfo').classList.remove('visible');
+            document.getElementById('previewPrevBtn').classList.remove('visible');
+            document.getElementById('previewNextBtn').classList.remove('visible');
             document.getElementById('previewModal').classList.remove('active');
         }
         // doc 模式头部那颗全屏钮（浮条被 CSS 隐藏时界面上唯一的一颗）与浮动钮共享全屏状态，图标进出同步
@@ -2605,5 +2630,6 @@ setTimeout(() => { initColumnResizing(); applyColWidths(); }, 100);
         checkUserPermission();
         init();
     </script>
+    <script src="file_operation.js"></script>
 </body>
 </html>

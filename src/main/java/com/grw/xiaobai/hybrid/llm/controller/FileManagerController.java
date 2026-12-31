@@ -62,6 +62,8 @@ public class FileManagerController {
     @Resource
     private FilePermissionService filePermissionService;
 
+    private static final String IMAGE_PREVIEW_CACHE_CONTROL = "private, max-age=604800";
+
     @Resource
     private ThumbnailService thumbnailService;
 
@@ -116,6 +118,20 @@ public class FileManagerController {
             LOGGER.error("Preview file not found: {}", path);
             HttpResponseUtil.writeMsgKey(response, HttpServletResponse.SC_NOT_FOUND, "file.not_found");
             return;
+        }
+
+        String mimeType = previewInfo.getMimeType();
+        if (mimeType != null && mimeType.startsWith("image/")) {
+            File file = new File(path);
+            String etag = "\"" + file.lastModified() + '-' + previewInfo.getFileSize() + '"';
+            if (rangeHeader == null && etag.equals(request.getHeader(HttpHeaders.IF_NONE_MATCH))) {
+                response.setHeader(HttpHeaders.CACHE_CONTROL, IMAGE_PREVIEW_CACHE_CONTROL);
+                response.setHeader(HttpHeaders.ETAG, etag);
+                response.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+                return;
+            }
+            response.setHeader(HttpHeaders.CACHE_CONTROL, IMAGE_PREVIEW_CACHE_CONTROL);
+            response.setHeader(HttpHeaders.ETAG, etag);
         }
 
         LOGGER.info("Preview request - path: {}, mimeType: {}, fileSize: {}, rangeHeader: {}",

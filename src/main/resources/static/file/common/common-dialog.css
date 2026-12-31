@@ -1,5 +1,9 @@
 .confirm-modal {
-    display: none;
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, visibility 0s linear 0.18s;
     position: fixed;
     top: 0;
     left: 0;
@@ -13,10 +17,29 @@
 
 .confirm-modal.active {
     display: flex;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.18s ease, visibility 0s;
 }
 
 .confirm-modal.toast-mode {
     background: transparent;
+    pointer-events: none;
+}
+
+.confirm-modal .confirm-dialog {
+    transform: translateY(12px) scale(0.98);
+    opacity: 0;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.confirm-modal.active .confirm-dialog {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+.confirm-modal:not(.active) .confirm-dialog {
     pointer-events: none;
 }
 

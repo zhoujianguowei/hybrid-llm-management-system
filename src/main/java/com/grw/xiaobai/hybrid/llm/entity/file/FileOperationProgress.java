@@ -3,6 +3,7 @@ package com.grw.xiaobai.hybrid.llm.entity.file;
 import com.grw.xiaobai.hybrid.llm.enums.FileOperationEnum;
 import com.grw.xiaobai.hybrid.llm.enums.FileOperationStatus;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * 内存中的文件操作进度对象，计数器与失败原因自行维护。
  */
+@Setter
 @Getter
 public class FileOperationProgress {
     private final String operationId;
@@ -26,13 +28,14 @@ public class FileOperationProgress {
     private final AtomicLong failedCount = new AtomicLong();
     private final AtomicLong totalBytesLength = new AtomicLong();
     private final AtomicLong transferredBytesLength = new AtomicLong();
+    private final AtomicLong previousTransferredBytesLength = new AtomicLong();
+    private final AtomicLong previousTimeInMillis = new AtomicLong();
+    private final AtomicLong currentTimeInMillis = new AtomicLong();
 
     private volatile String currentPath;
-    private volatile boolean cancelRequested = false;
     private final Map<String, AtomicLong> failedReasonCounters = new ConcurrentHashMap<>();
 
     private final long createdTime;
-    private volatile long updatedTime;
     private volatile long completedTime;
 
     public FileOperationProgress(String operationId, String username, FileOperationEnum operation, String targetPath) {
@@ -42,90 +45,50 @@ public class FileOperationProgress {
         this.targetPath = targetPath;
         long now = System.currentTimeMillis();
         this.createdTime = now;
-        this.updatedTime = now;
+        this.currentTimeInMillis.set(now);
     }
 
-    public void setTotal(long count, long bytes) {
-        totalCount.set(Math.max(0, count));
-        totalBytesLength.set(Math.max(0, bytes));
-        this.updatedTime = System.currentTimeMillis();
-    }
-
-    public void addSuccess(long bytes) {
-        successCount.incrementAndGet();
-        if (bytes > 0) {
-            transferredBytesLength.addAndGet(bytes);
+    /**
+     * 取消运行中的操作：立即把状态置为 CANCELLED，让列表接口马上返回新状态；
+     * 工作线程随后在检查点停止并释放锁。原子校验 RUNNING，避免与完成/失败竞态。
+     */
+    public synchronized boolean cancel() {
+        if (this.status != FileOperationStatus.RUNNING) {
+            return false;
         }
-        this.updatedTime = System.currentTimeMillis();
-    }
-
-    public void addSuccessCount(long count, long bytes) {
-        successCount.addAndGet(Math.max(0, count));
-        if (bytes > 0) {
-            transferredBytesLength.addAndGet(bytes);
-        }
-        this.updatedTime = System.currentTimeMillis();
-    }
-
-    public void addSkip(long count) {
-        skipCount.addAndGet(Math.max(0, count));
-        this.updatedTime = System.currentTimeMillis();
-    }
-
-    public void addFailed(String reasonKey) {
-        failedCount.incrementAndGet();
-        addFailedReason(reasonKey);
-        this.updatedTime = System.currentTimeMillis();
-    }
-
-    public void addFailedReason(String reasonKey) {
-        String key = (reasonKey == null || reasonKey.trim().isEmpty()) ? "file.operation_failed" : reasonKey;
-        failedReasonCounters.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet();
-    }
-
-    public void addTransferredBytes(long delta) {
-        if (delta > 0) {
-            transferredBytesLength.addAndGet(delta);
-        }
-        this.updatedTime = System.currentTimeMillis();
-    }
-
-    public void setCurrentPath(String path) {
-        this.currentPath = path;
-        this.updatedTime = System.currentTimeMillis();
-    }
-
-    public void requestCancel() {
-        this.cancelRequested = true;
-        this.updatedTime = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
+        this.status = FileOperationStatus.CANCELLED;
+        this.completedTime = now;
+        this.currentTimeInMillis.set(now);
+        return true;
     }
 
     public boolean isCancelled() {
-        return cancelRequested;
+        return status == FileOperationStatus.CANCELLED;
     }
 
-    public void markCompleted() {
+    public synchronized void markCompleted() {
+        if (status == FileOperationStatus.CANCELLED) {
+            return;
+        }
         long now = System.currentTimeMillis();
         this.status = FileOperationStatus.COMPLETED;
         this.completedTime = now;
-        this.updatedTime = now;
+        this.currentTimeInMillis.set(now);
     }
 
-    public void markFailed(String reasonKey) {
+    public synchronized void markFailed(String reasonKey) {
+        if (status == FileOperationStatus.CANCELLED) {
+            return;
+        }
         if (reasonKey != null && !reasonKey.trim().isEmpty()) {
-            addFailed(reasonKey);
+            failedCount.incrementAndGet();
+            failedReasonCounters.computeIfAbsent(reasonKey, k -> new AtomicLong()).incrementAndGet();
         }
         long now = System.currentTimeMillis();
         this.status = FileOperationStatus.FAILED;
         this.completedTime = now;
-        this.updatedTime = now;
-    }
-
-    public void markCancelled() {
-        long now = System.currentTimeMillis();
-        this.status = FileOperationStatus.CANCELLED;
-        this.completedTime = now;
-        this.updatedTime = now;
+        this.currentTimeInMillis.set(now);
     }
 
     public FileOperationResponse toResponse() {
@@ -147,8 +110,42 @@ public class FileOperationProgress {
         }
         response.setFailedReasons(reasons);
         response.setCreatedTime(createdTime);
-        response.setUpdatedTime(updatedTime);
         response.setCompletedTime(completedTime > 0 ? completedTime : null);
+
+        long transferred = transferredBytesLength.get();
+        long totalBytes = totalBytesLength.get();
+        long doneCount = successCount.get() + skipCount.get() + failedCount.get();
+        long totalCountValue = totalCount.get();
+        double progressPercentage;
+        if (status == FileOperationStatus.COMPLETED) {
+            progressPercentage = 100.0;
+        } else if (totalCountValue > 0) {
+            progressPercentage = Math.min(100.0, transferred * 100.0 / totalBytes);
+        } else if (totalBytes > 0) {
+            progressPercentage = Math.min(100.0, doneCount * 100.0 / totalCountValue);
+        } else {
+            progressPercentage = 0.0;
+        }
+        long currentTime = currentTimeInMillis.get();
+        long previousTime = previousTimeInMillis.get();
+        long previousBytes = previousTransferredBytesLength.get();
+        long transferSpeed = 0L;
+        if (status == FileOperationStatus.RUNNING && currentTime > previousTime && transferred > previousBytes) {
+            transferSpeed = (transferred - previousBytes) * 1000L / (currentTime - previousTime);
+        }
+        Long estimatedRemainingTime = null;
+        if (status == FileOperationStatus.RUNNING) {
+            long remainingBytes = Math.max(0L, totalBytes - transferred);
+            if (remainingBytes == 0L) {
+                estimatedRemainingTime = 0L;
+            } else if (transferSpeed > 0L) {
+                estimatedRemainingTime = remainingBytes * 1000L / transferSpeed;
+            }
+        }
+        response.setCurrentTimeInMillis(currentTime);
+        response.setProgressPercentage(progressPercentage);
+        response.setTransferSpeed(transferSpeed);
+        response.setEstimatedRemainingTime(estimatedRemainingTime);
         return response;
     }
 }

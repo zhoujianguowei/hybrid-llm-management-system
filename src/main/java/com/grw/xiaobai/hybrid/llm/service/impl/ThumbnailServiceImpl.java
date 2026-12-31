@@ -1,18 +1,25 @@
 package com.grw.xiaobai.hybrid.llm.service.impl;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.Weigher;
 import com.grw.xiaobai.hybrid.llm.service.ThumbnailService;
+import com.grw.xiaobai.hybrid.llm.utils.image.GifImageDecoder;
+import lombok.Value;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -73,6 +80,26 @@ public class ThumbnailServiceImpl implements ThumbnailService {
 
     // 缩略图只由文件本身决定，ETag 里带了 mtime 与大小，浏览器放心缓存一周；缓存键含目标边长，改 size 不会读到旧图
     private static final String THUMBNAIL_CACHE_CONTROL = "private, max-age=604800";
+    private static final long THUMBNAIL_CACHE_MAX_BYTES = 64L * 1024 * 1024;
+    private static final long THUMBNAIL_FAIL_CACHE_MINUTES = 5L;
+
+    /**
+     * 服务端缩略图字节缓存：key 含文件路径、mtime、大小与目标边长，文件变化自然换 key；
+     * 浏览器缓存失效/重新请求时无需再次解码原图。
+     */
+    private final Cache<ThumbnailCacheKey, ThumbnailData> thumbnailCache = CacheBuilder.newBuilder()
+            .maximumWeight(THUMBNAIL_CACHE_MAX_BYTES)
+            .weigher((Weigher<ThumbnailCacheKey, ThumbnailData>) (key, value) -> value.getBytes().length + 256)
+            .expireAfterAccess(2, TimeUnit.HOURS)
+            .build();
+
+    /**
+     * 解码失败的负缓存：避免不支持的图片/损坏文件在每次列表渲染时重复解码并刷告警日志。
+     */
+    private final Cache<ThumbnailCacheKey, Boolean> failedThumbnailCache = CacheBuilder.newBuilder()
+            .maximumSize(4096)
+            .expireAfterWrite(THUMBNAIL_FAIL_CACHE_MINUTES, TimeUnit.MINUTES)
+            .build();
 
     @Override
     public boolean writeThumbnail(String path, Integer size, HttpServletRequest request, HttpServletResponse response) {
@@ -85,43 +112,67 @@ public class ThumbnailServiceImpl implements ThumbnailService {
             return false;
         }
         int targetSize = size == null ? DEFAULT_SIZE : Math.max(MIN_SIZE, Math.min(MAX_SIZE, size));
-        String etag = "\"" + file.lastModified() + '-' + fileSize + '-' + targetSize + '"';
+        long lastModified = file.lastModified();
+        String etag = "\"" + lastModified + '-' + fileSize + '-' + targetSize + '"';
         if (etag.equals(request.getHeader(HttpHeaders.IF_NONE_MATCH))) {
             response.setHeader(HttpHeaders.CACHE_CONTROL, THUMBNAIL_CACHE_CONTROL);
             response.setHeader(HttpHeaders.ETAG, etag);
             response.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
             return true;
         }
-        try {
-            BufferedImage source = decodeDownsampled(file, targetSize);
-            if (source == null) {
-                return false;
-            }
-            BufferedImage thumbnail = scale(source, targetSize);
-            boolean hasAlpha = thumbnail.getColorModel().hasAlpha();
-            // 先完整编码到内存再一次性写出：失败时响应还是干净的，调用方补 415 的 msgKey 不会被半截图片污染
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            if (hasAlpha) {
-                ImageIO.write(thumbnail, "png", buffer);
-            } else {
-                writeJpeg(thumbnail, buffer);
-            }
-            byte[] bytes = buffer.toByteArray();
-            if (bytes.length == 0) {
-                return false;
-            }
-            response.setHeader(HttpHeaders.CACHE_CONTROL, THUMBNAIL_CACHE_CONTROL);
-            response.setHeader(HttpHeaders.ETAG, etag);
-            response.setHeader("X-Content-Type-Options", "nosniff");
-            response.setContentType(hasAlpha ? "image/png" : "image/jpeg");
-            response.setContentLength(bytes.length);
-            response.getOutputStream().write(bytes);
-            response.getOutputStream().flush();
-            return true;
-        } catch (Exception e) {
-            LOGGER.warn("Failed to build thumbnail for {}: {}", path, e.getMessage());
+        ThumbnailCacheKey cacheKey = new ThumbnailCacheKey(file.getAbsolutePath(), lastModified, fileSize, targetSize);
+        if (failedThumbnailCache.getIfPresent(cacheKey) != null) {
             return false;
         }
+        ThumbnailData data = thumbnailCache.getIfPresent(cacheKey);
+        if (data == null) {
+            try {
+                data = buildThumbnail(file, targetSize);
+            } catch (Exception e) {
+                LOGGER.warn("Failed to build thumbnail for {}: {}", path, e.getMessage());
+                failedThumbnailCache.put(cacheKey, Boolean.TRUE);
+                return false;
+            }
+            if (data == null) {
+                failedThumbnailCache.put(cacheKey, Boolean.TRUE);
+                return false;
+            }
+            thumbnailCache.put(cacheKey, data);
+        }
+        response.setHeader(HttpHeaders.CACHE_CONTROL, THUMBNAIL_CACHE_CONTROL);
+        response.setHeader(HttpHeaders.ETAG, etag);
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setContentType(data.isPng() ? "image/png" : "image/jpeg");
+        response.setContentLength(data.getBytes().length);
+        try {
+            response.getOutputStream().write(data.getBytes());
+            response.getOutputStream().flush();
+        } catch (IOException e) {
+            LOGGER.warn("Failed to write thumbnail response for {}: {}", path, e.getMessage());
+            return false;
+        }
+        return true;
+    }
+
+    private ThumbnailData buildThumbnail(File file, int targetSize) throws Exception {
+        BufferedImage source = decodeDownsampled(file, targetSize);
+        if (source == null) {
+            return null;
+        }
+        BufferedImage thumbnail = scale(source, targetSize);
+        boolean hasAlpha = thumbnail.getColorModel().hasAlpha();
+        // 先完整编码到内存再一次性写出：失败时响应还是干净的，调用方补 415 的 msgKey 不会被半截图片污染
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        if (hasAlpha) {
+            ImageIO.write(thumbnail, "png", buffer);
+        } else {
+            writeJpeg(thumbnail, buffer);
+        }
+        byte[] bytes = buffer.toByteArray();
+        if (bytes.length == 0) {
+            return null;
+        }
+        return new ThumbnailData(bytes, hasAlpha);
     }
 
     /**
@@ -157,7 +208,15 @@ public class ThumbnailServiceImpl implements ThumbnailService {
                     // 退化为全尺寸解码，由上面的像素上限兜底
                     param.setSourceSubsampling(subsample, subsample, 0, 0);
                 }
-                return reader.read(0, param);
+                try {
+                    return reader.read(0, param);
+                } catch (RuntimeException e) {
+                    if ("gif".equalsIgnoreCase(reader.getFormatName())) {
+                        // JDK 8 GIFImageReader 对部分 GIF 会抛 ArrayIndexOutOfBoundsException: 4096
+                        return GifImageDecoder.decodeFirstFrame(file);
+                    }
+                    throw e;
+                }
             } finally {
                 reader.dispose();
             }
@@ -203,5 +262,49 @@ public class ThumbnailServiceImpl implements ThumbnailService {
     private static String extensionOf(String fileName) {
         int dot = fileName.lastIndexOf('.');
         return dot < 0 || dot == fileName.length() - 1 ? "" : fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    @Value
+    private static class ThumbnailData {
+        byte[] bytes;
+        boolean png;
+    }
+
+    private static final class ThumbnailCacheKey {
+        private final String path;
+        private final long lastModified;
+        private final long fileSize;
+        private final int targetSize;
+
+        private ThumbnailCacheKey(String path, long lastModified, long fileSize, int targetSize) {
+            this.path = path;
+            this.lastModified = lastModified;
+            this.fileSize = fileSize;
+            this.targetSize = targetSize;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof ThumbnailCacheKey)) {
+                return false;
+            }
+            ThumbnailCacheKey that = (ThumbnailCacheKey) o;
+            return lastModified == that.lastModified
+                    && fileSize == that.fileSize
+                    && targetSize == that.targetSize
+                    && path.equals(that.path);
+        }
+
+        @Override
+        public int hashCode() {
+            int h = path.hashCode();
+            h = 31 * h + Long.hashCode(lastModified);
+            h = 31 * h + Long.hashCode(fileSize);
+            h = 31 * h + targetSize;
+            return h;
+        }
     }
 }

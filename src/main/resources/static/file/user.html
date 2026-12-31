@@ -845,7 +845,11 @@
 
         /* ===== Modal ===== */
         .modal {
-            display: none;
+            display: flex;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, visibility 0s linear 0.18s;
             position: fixed;
             top: 0;
             left: 0;
@@ -857,11 +861,12 @@
             justify-content: center;
         }
 
-        .modal.active { display: flex; }
-
-        @keyframes modal-in {
-            from { opacity: 0; transform: scale(0.92) translateY(16px); }
-            to   { opacity: 1; transform: scale(1) translateY(0); }
+        .modal.active {
+            display: flex;
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+            transition: opacity 0.18s ease, visibility 0s;
         }
 
         .modal-dialog {
@@ -877,10 +882,19 @@
             box-shadow:
                 0 0 0 1px rgba(0, 0, 0, 0.05),
                 0 20px 60px rgba(0, 0, 0, 0.15);
-            animation: modal-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(12px) scale(0.98);
+            opacity: 0;
+            transition: transform 0.18s ease, opacity 0.18s ease;
             overflow: hidden;
             flex-shrink: 0;
         }
+
+        .modal.active .modal-dialog {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .modal:not(.active) .modal-dialog { pointer-events: none; }
 
         .modal-header {
             background: var(--primary-gradient);
@@ -984,14 +998,23 @@
             height: 100%;
             background: rgba(255, 255, 255, 0.8);
             z-index: 1500;
-            display: none;
+            display: flex;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, visibility 0s linear 0.18s;
             align-items: center;
             justify-content: center;
             flex-direction: column;
             gap: 16px;
         }
 
-        .loading-overlay.active { display: flex; }
+        .loading-overlay.active {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+            transition: opacity 0.18s ease, visibility 0s;
+        }
 
         .loading-spinner {
             width: 40px;

@@ -25,6 +25,9 @@ public class FileOperationResponse {
     private String targetPath;
     private Map<String, Long> failedReasons = new HashMap<>();
     private Long createdTime;
-    private Long updatedTime;
     private Long completedTime;
+    private long currentTimeInMillis;
+    private double progressPercentage;
+    private long transferSpeed;
+    private Long estimatedRemainingTime;
 }

@@ -12,7 +12,6 @@ import com.grw.xiaobai.hybrid.llm.entity.file.FolderSummaryResponse;
 import com.grw.xiaobai.hybrid.llm.entity.file.LockResult;
 import com.grw.xiaobai.hybrid.llm.entity.file.TreeStats;
 import com.grw.xiaobai.hybrid.llm.enums.FileOperationEnum;
-import com.grw.xiaobai.hybrid.llm.enums.FileOperationStatus;
 import com.grw.xiaobai.hybrid.llm.enums.LockFailReason;
 import com.grw.xiaobai.hybrid.llm.exception.BusinessLogicException;
 import com.grw.xiaobai.hybrid.llm.service.CoreFileOperationService;
@@ -39,6 +38,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiFunction;
 
 @Service
 public class FileOperationServiceImpl implements FileOperationService {
@@ -103,7 +104,12 @@ public class FileOperationServiceImpl implements FileOperationService {
                     .build();
         }
         FileOperationProgress progress = createOperation(request);
-        progress.setTotal(totalCount, totalBytes);
+        progress.getTotalCount().set(Math.max(0, totalCount));
+        progress.getTotalBytesLength().set(Math.max(0, totalBytes));
+        long now = System.currentTimeMillis();
+        progress.getPreviousTimeInMillis().set(now);
+        progress.getCurrentTimeInMillis().set(now);
+        progress.getPreviousTransferredBytesLength().set(0);
         try {
             fileOperationThreadPoolExecutor.submit(() -> executeOperationTask(request, progress));
         } catch (RuntimeException e) {
@@ -142,12 +148,10 @@ public class FileOperationServiceImpl implements FileOperationService {
     @Override
     public boolean cancelOperation(String operationId) {
         FileOperationProgress progress = operationCache.getIfPresent(operationId);
-        if (progress == null || progress.getStatus() != FileOperationStatus.RUNNING
-                || !progress.getUsername().equals(userService.getCurrentUser().getUsername())) {
+        if (progress == null || !progress.getUsername().equals(userService.getCurrentUser().getUsername())) {
             return false;
         }
-        progress.requestCancel();
-        return true;
+        return progress.cancel();
     }
 
     @Override
@@ -159,7 +163,7 @@ public class FileOperationServiceImpl implements FileOperationService {
                 result.add(progress.toResponse());
             }
         }
-        result.sort(Comparator.comparingLong(FileOperationResponse::getUpdatedTime).reversed());
+        result.sort(Comparator.comparingLong(FileOperationResponse::getCurrentTimeInMillis).reversed());
         return result;
     }
 
@@ -293,18 +297,19 @@ public class FileOperationServiceImpl implements FileOperationService {
                 }
                 Path path = Paths.get(pathStr);
                 progress.setCurrentPath(path.toString());
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
                 operationCache.getIfPresent(operationId);
                 processTopLevelItem(path, request, progress);
                 operationCache.getIfPresent(operationId);
             }
-            if (progress.isCancelled()) {
-                progress.markCancelled();
-            } else {
+            if (!progress.isCancelled()) {
                 progress.markCompleted();
             }
         } catch (Exception e) {
-            LOGGER.error("File operation task failed, operationId={}", operationId, e);
-            progress.markFailed(FileOperationUtils.mapErrorReason(e));
+            if (!progress.isCancelled()) {
+                LOGGER.error("File operation task failed, operationId={}", operationId, e);
+                progress.markFailed(FileOperationUtils.mapErrorReason(e));
+            }
         } finally {
             operationCache.getIfPresent(operationId);
             fileLockService.release(request);
@@ -322,7 +327,10 @@ public class FileOperationServiceImpl implements FileOperationService {
             }
             Path fileName = path.getFileName();
             if (fileName == null) {
-                progress.addFailed("file.operation_path_invalid");
+                progress.getFailedCount().incrementAndGet();
+                progress.getFailedReasonCounters().computeIfAbsent(
+                        "file.operation_path_invalid", k -> new AtomicLong()).incrementAndGet();
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
                 return;
             }
             Path target = Paths.get(request.getTargetPath()).resolve(fileName.toString());
@@ -333,7 +341,11 @@ public class FileOperationServiceImpl implements FileOperationService {
             }
         } catch (Exception e) {
             LOGGER.warn("Process top level item failed: {}", path, e);
-            progress.addFailed(FileOperationUtils.mapErrorReason(e));
+            String reasonKey = FileOperationUtils.mapErrorReason(e);
+            progress.getFailedCount().incrementAndGet();
+            progress.getFailedReasonCounters().computeIfAbsent(
+                    reasonKey, k -> new AtomicLong()).incrementAndGet();
+            progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
         }
     }
 
@@ -342,19 +354,30 @@ public class FileOperationServiceImpl implements FileOperationService {
         if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             TreeStats stats = FileOperationUtils.scanTree(source, true, -1,
                     FileOperationConstants.MAX_TOTAL_COUNT);
-            progress.addSkip(stats.getCount());
+            progress.getSkipCount().addAndGet(stats.getCount());
+            progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
             return;
         }
         if (request.getOperation() == FileOperationEnum.COPY) {
             transferDirectoryTree(source, target, request, progress, false);
             return;
         }
+        if (FileOperationUtils.isCrossDeviceMove(source, target)) {
+            // 跨盘移动目录：直接递归复制 + 删除
+            transferDirectoryTree(source, target, request, progress, true);
+            return;
+        }
         TreeStats stats = FileOperationUtils.scanTree(source, true, -1,
                 FileOperationConstants.MAX_TOTAL_COUNT);
         if (source.toFile().renameTo(target.toFile())) {
-            progress.addSuccessCount(stats.getCount(), stats.getBytes());
+            progress.getSuccessCount().addAndGet(stats.getCount());
+            long transferred = progress.getTransferredBytesLength().addAndGet(stats.getBytes());
+            long now = System.currentTimeMillis();
+            progress.getPreviousTransferredBytesLength().set(transferred);
+            progress.getPreviousTimeInMillis().set(now);
+            progress.getCurrentTimeInMillis().set(now);
         } else {
-            // 跨设备或重命名失败：退化为递归复制+删除
+            // 预检测未识别跨盘或重命名失败：退化为递归复制+删除
             transferDirectoryTree(source, target, request, progress, true);
         }
     }
@@ -363,22 +386,46 @@ public class FileOperationServiceImpl implements FileOperationService {
         if (progress.isCancelled()) {
             return;
         }
+        long fileStartBytes = progress.getTransferredBytesLength().get();
+        long startedAt = System.currentTimeMillis();
+        progress.getPreviousTransferredBytesLength().set(fileStartBytes);
+        progress.getPreviousTimeInMillis().set(startedAt);
+        progress.getCurrentTimeInMillis().set(startedAt);
         try {
-            long size = FileOperationUtils.getSizeNoFollow(source);
             progress.setCurrentPath(source.toString());
+            BiFunction<Throwable, Long, Boolean> progressCallback = (throwable, delta) -> {
+                if (throwable != null) {
+                    progress.getTransferredBytesLength().set(fileStartBytes);
+                } else if (delta != null && delta > 0) {
+                    progress.getTransferredBytesLength().addAndGet(delta);
+                }
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
+                operationCache.getIfPresent(progress.getOperationId());
+                return !progress.isCancelled();
+            };
             CoreFileOperationService.ItemResult result = request.getOperation() == FileOperationEnum.COPY
-                    ? coreFileOperationService.copyFile(source.toString(), target.toString())
-                    : coreFileOperationService.moveFile(source.toString(), target.toString());
+                    ? coreFileOperationService.copyFile(source.toString(), target.toString(), progressCallback)
+                    : coreFileOperationService.moveFile(source.toString(), target.toString(), progressCallback);
             operationCache.getIfPresent(progress.getOperationId());
             if (result == CoreFileOperationService.ItemResult.SKIP) {
-                progress.addSkip(1);
+                progress.getSkipCount().incrementAndGet();
+            } else if (result == CoreFileOperationService.ItemResult.CANCELLED) {
+                progress.getTransferredBytesLength().set(fileStartBytes);
+                return;
             } else {
-                progress.addTransferredBytes(size);
-                progress.addSuccess(0);
+                progress.getSuccessCount().incrementAndGet();
             }
+            progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
         } catch (Exception e) {
-            LOGGER.warn("Process file failed: {}", source, e);
-            progress.addFailed(FileOperationUtils.mapErrorReason(e));
+            progress.getTransferredBytesLength().set(fileStartBytes);
+            if (!progress.isCancelled()) {
+                LOGGER.warn("Process file failed: {}", source, e);
+                String reasonKey = FileOperationUtils.mapErrorReason(e);
+                progress.getFailedCount().incrementAndGet();
+                progress.getFailedReasonCounters().computeIfAbsent(
+                        reasonKey, k -> new AtomicLong()).incrementAndGet();
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
+            }
         }
     }
 
@@ -390,11 +437,15 @@ public class FileOperationServiceImpl implements FileOperationService {
         try {
             FileUtil.mkdir(target.toString());
             if (!Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
-                progress.addFailed("file.io_error");
+                progress.getFailedCount().incrementAndGet();
+                progress.getFailedReasonCounters().computeIfAbsent(
+                        "file.io_error", k -> new AtomicLong()).incrementAndGet();
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
                 return;
             }
             if (!move) {
-                progress.addSuccess(0);
+                progress.getSuccessCount().incrementAndGet();
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
             }
             operationCache.getIfPresent(progress.getOperationId());
             File[] children = source.toFile().listFiles();
@@ -415,16 +466,28 @@ public class FileOperationServiceImpl implements FileOperationService {
                 // 只删除空目录：SKIP/失败场景下源目录可能仍有内容；删除成功才计入目录成功
                 try {
                     Files.delete(source);
-                    progress.addSuccess(0);
+                    progress.getSuccessCount().incrementAndGet();
+                    progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
                 } catch (DirectoryNotEmptyException e) {
-                    progress.addFailed("file.dir_not_empty");
+                    progress.getFailedCount().incrementAndGet();
+                    progress.getFailedReasonCounters().computeIfAbsent(
+                            "file.dir_not_empty", k -> new AtomicLong()).incrementAndGet();
+                    progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
                 } catch (IOException e) {
-                    progress.addFailed(FileOperationUtils.mapErrorReason(e));
+                    String reasonKey = FileOperationUtils.mapErrorReason(e);
+                    progress.getFailedCount().incrementAndGet();
+                    progress.getFailedReasonCounters().computeIfAbsent(
+                            reasonKey, k -> new AtomicLong()).incrementAndGet();
+                    progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
                 }
             }
         } catch (Exception e) {
             LOGGER.warn("{} directory failed: {}", move ? "Move" : "Copy", source, e);
-            progress.addFailed(FileOperationUtils.mapErrorReason(e));
+            String reasonKey = FileOperationUtils.mapErrorReason(e);
+            progress.getFailedCount().incrementAndGet();
+            progress.getFailedReasonCounters().computeIfAbsent(
+                    reasonKey, k -> new AtomicLong()).incrementAndGet();
+            progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
         }
     }
 
@@ -443,15 +506,26 @@ public class FileOperationServiceImpl implements FileOperationService {
             }
             // Files.delete 删除符号链接本身，不会跟随链接
             if (Files.deleteIfExists(path)) {
-                progress.addSuccess(0);
+                progress.getSuccessCount().incrementAndGet();
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
             } else {
-                progress.addFailed("file.not_found");
+                progress.getFailedCount().incrementAndGet();
+                progress.getFailedReasonCounters().computeIfAbsent(
+                        "file.not_found", k -> new AtomicLong()).incrementAndGet();
+                progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
             }
         } catch (DirectoryNotEmptyException e) {
-            progress.addFailed("file.dir_not_empty");
+            progress.getFailedCount().incrementAndGet();
+            progress.getFailedReasonCounters().computeIfAbsent(
+                    "file.dir_not_empty", k -> new AtomicLong()).incrementAndGet();
+            progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
         } catch (Exception e) {
             LOGGER.warn("Delete path failed: {}", path, e);
-            progress.addFailed(FileOperationUtils.mapErrorReason(e));
+            String reasonKey = FileOperationUtils.mapErrorReason(e);
+            progress.getFailedCount().incrementAndGet();
+            progress.getFailedReasonCounters().computeIfAbsent(
+                    reasonKey, k -> new AtomicLong()).incrementAndGet();
+            progress.getCurrentTimeInMillis().set(System.currentTimeMillis());
         }
         operationCache.getIfPresent(progress.getOperationId());
     }

@@ -292,6 +292,73 @@ class FileManagerOperationIntegrationTest {
         lock.release(lockReq);
     }
 
+    @Test
+    void cancelOperationImmediatelyMarksCancelledAndWorkerExitKeepsCancelled() throws Exception {
+        Path root = Files.createTempDirectory("fm-op-cancel-test");
+        Path source = root.resolve("source.txt");
+        Files.write(source, "abc".getBytes(StandardCharsets.UTF_8));
+        Path target = Files.createDirectory(root.resolve("target"));
+
+        FileLockServiceImpl lock = newLockService();
+        FileOperationServiceImpl ops = newOperationService(lock);
+        FileManagerServiceImpl fm = newFileManager(ops);
+        List<Runnable> queuedTasks = new ArrayList<>();
+        setField(ops, "fileOperationThreadPoolExecutor", capturingExecutor(queuedTasks));
+
+        FileOperationResponse response = fm.executeOperation(
+                req("op-cancel-queued", FileOperationEnum.COPY, target, source));
+        Assert.assertEquals(FileOperationStatus.RUNNING, response.getStatus());
+        String operationId = response.getOperationId();
+
+        // 取消接口调用后列表状态立刻变为 CANCELLED（无需等待工作线程）
+        Assert.assertTrue(ops.cancelOperation(operationId));
+        Assert.assertEquals(1, ops.listOperations().size());
+        Assert.assertEquals(FileOperationStatus.CANCELLED, ops.listOperations().get(0).getStatus());
+        Assert.assertFalse(ops.cancelOperation(operationId));
+
+        // 工作线程随后运行到检查点退出，状态保持 CANCELLED 并释放锁
+        Assert.assertEquals(1, queuedTasks.size());
+        queuedTasks.get(0).run();
+        Assert.assertEquals(FileOperationStatus.CANCELLED, ops.listOperations().get(0).getStatus());
+        FileOperationRequest lockReq = req("op-after-cancel", FileOperationEnum.MOVE, target, source);
+        LockResult again = lock.acquire(lockReq);
+        Assert.assertTrue(again.isSuccess());
+        lock.release(lockReq);
+    }
+
+    private ExecutorService capturingExecutor(List<Runnable> queuedTasks) {
+        return new AbstractExecutorService() {
+            @Override
+            public void execute(Runnable command) {
+                queuedTasks.add(command);
+            }
+
+            @Override
+            public void shutdown() {
+            }
+
+            @Override
+            public List<Runnable> shutdownNow() {
+                return new ArrayList<>();
+            }
+
+            @Override
+            public boolean isShutdown() {
+                return false;
+            }
+
+            @Override
+            public boolean isTerminated() {
+                return false;
+            }
+
+            @Override
+            public boolean awaitTermination(long timeout, TimeUnit unit) {
+                return false;
+            }
+        };
+    }
+
     private ExecutorService rejectingExecutor() {
         return new AbstractExecutorService() {
             @Override

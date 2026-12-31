@@ -1,9 +1,12 @@
 package com.grw.xiaobai.hybrid.llm.service;
 
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationProgress;
 import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationRequest;
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationResponse;
 import com.grw.xiaobai.hybrid.llm.entity.file.LockResult;
 import com.grw.xiaobai.hybrid.llm.entity.file.TreeStats;
 import com.grw.xiaobai.hybrid.llm.enums.FileOperationEnum;
+import com.grw.xiaobai.hybrid.llm.enums.FileOperationStatus;
 import com.grw.xiaobai.hybrid.llm.enums.LockFailReason;
 import com.grw.xiaobai.hybrid.llm.service.impl.CoreFileOperationServiceImpl;
 import com.grw.xiaobai.hybrid.llm.service.impl.FileLockServiceImpl;
@@ -400,6 +403,95 @@ class FileOperationBackendTest {
         Assert.assertEquals(1L, second.getCount());
         Assert.assertTrue(second.isTruncated());
         Assert.assertEquals(7L, accumulated[0]);
+    }
+
+    @Test
+    void cancelMarksProgressCancelledImmediatelyAndTerminalStateIsSticky() {
+        FileOperationProgress progress = new FileOperationProgress("op-cancel", "tester",
+                FileOperationEnum.COPY, "/tmp");
+        progress.getTotalCount().set(10);
+        progress.getTotalBytesLength().set(1024);
+        Assert.assertEquals(FileOperationStatus.RUNNING, progress.getStatus());
+
+        Assert.assertTrue(progress.cancel());
+        Assert.assertEquals(FileOperationStatus.CANCELLED, progress.getStatus());
+        Assert.assertTrue(progress.isCancelled());
+        Assert.assertTrue(progress.getCompletedTime() > 0);
+        // 重复取消返回 false，不会重复改变状态/时间
+        Assert.assertFalse(progress.cancel());
+
+        // 工作线程随后结束时的 markCompleted/markFailed 不能把已取消状态覆盖成终态其他状态
+        progress.markCompleted();
+        Assert.assertEquals(FileOperationStatus.CANCELLED, progress.getStatus());
+        progress.markFailed("file.io_error");
+        Assert.assertEquals(FileOperationStatus.CANCELLED, progress.getStatus());
+        Assert.assertEquals(0L, progress.getFailedCount().get());
+
+        // 已完成的操作不能再取消
+        FileOperationProgress done = new FileOperationProgress("op-done", "tester",
+                FileOperationEnum.COPY, "/tmp");
+        done.markCompleted();
+        Assert.assertFalse(done.cancel());
+        Assert.assertEquals(FileOperationStatus.COMPLETED, done.getStatus());
+    }
+
+    @Test
+    void progressResponseComputesFilePercentSpeedAndEta() {
+        FileOperationProgress progress = new FileOperationProgress("op-progress", "tester",
+                FileOperationEnum.COPY, "/tmp");
+        progress.getTotalCount().set(4);
+        progress.getTotalBytesLength().set(1000);
+        progress.getSuccessCount().set(1);
+        progress.getSkipCount().set(1);
+        progress.getTransferredBytesLength().set(500);
+        progress.getPreviousTransferredBytesLength().set(0);
+        progress.getPreviousTimeInMillis().set(1000);
+        progress.getCurrentTimeInMillis().set(2000);
+
+        FileOperationResponse response = progress.toResponse();
+        Assert.assertEquals(FileOperationStatus.RUNNING, response.getStatus());
+        // 成功 1 + 跳过 1，共 4 项 => 50%（跳过项计入进度）
+        Assert.assertEquals(50.0, response.getProgressPercentage(), 0.001);
+        Assert.assertEquals(500L, response.getTransferSpeed());
+        Assert.assertEquals(Long.valueOf(1000L), response.getEstimatedRemainingTime());
+        Assert.assertEquals(2000L, response.getCurrentTimeInMillis());
+    }
+
+    @Test
+    void streamingCopyReportsProgressAndCleansUpOnCancel() throws Exception {
+        Path dir = Files.createTempDirectory("file-core-progress-test");
+        Path source = dir.resolve("source.bin");
+        byte[] content = new byte[2_500_000];
+        Arrays.fill(content, (byte) 7);
+        Files.write(source, content);
+        CoreFileOperationServiceImpl core = new CoreFileOperationServiceImpl();
+
+        Path target = dir.resolve("copy.bin");
+        long[] reported = new long[1];
+        int[] chunks = new int[1];
+        Assert.assertEquals(CoreFileOperationService.ItemResult.SUCCESS,
+                core.copyFile(source.toString(), target.toString(), (throwable, delta) -> {
+                    Assert.assertNull(throwable);
+                    reported[0] += delta;
+                    chunks[0]++;
+                    return true;
+                }));
+        Assert.assertEquals(content.length, reported[0]);
+        Assert.assertTrue(chunks[0] >= 2);
+        Assert.assertArrayEquals(content, Files.readAllBytes(target));
+
+        Path cancelledTarget = dir.resolve("cancelled.bin");
+        int[] seen = new int[1];
+        CoreFileOperationService.ItemResult cancelled = core.copyFile(source.toString(), cancelledTarget.toString(),
+                (throwable, delta) -> {
+                    Assert.assertNull(throwable);
+                    seen[0]++;
+                    return false;
+                });
+        Assert.assertEquals(CoreFileOperationService.ItemResult.CANCELLED, cancelled);
+        Assert.assertEquals(1, seen[0]);
+        Assert.assertFalse(Files.exists(cancelledTarget));
+        Assert.assertTrue(Files.exists(source));
     }
 
     @Test

@@ -1,0 +1,116 @@
+/* 文件批量操作（复制/移动/删除）：Windows 资源管理器风格交互 + Ubuntu/Nautilus 风格网格视图 + 操作记录面板 */
+
+/* 选中态：背景色区分，不用复选框 */
+#tableViewContainer .file-table tbody { user-select: none; -webkit-user-select: none; }
+.file-table tbody tr.fo-selected-row { background: color-mix(in srgb, var(--primary-color) 13%, transparent); box-shadow: inset 3px 0 0 var(--primary-color); }
+.file-table tbody tr.fo-selected-row:hover { background: color-mix(in srgb, var(--primary-color) 18%, transparent); }
+
+/* Ubuntu/Nautilus 风格网格：统一单元格尺寸与预览框，居中两行文件名，卡片背景仅在 hover/选中时出现 */
+.file-grid { --grid-min: 150px; --grid-preview-height: 108px; --grid-icon: 64px; --grid-icon-font: 44px; --grid-icon-pad: 8px; grid-template-columns: repeat(auto-fill, minmax(var(--grid-min), 1fr)); gap: 6px 10px; padding: 16px 18px; align-content: start; }
+.file-grid.size-sm { --grid-min: 112px; --grid-preview-height: 78px; --grid-icon: 46px; --grid-icon-font: 32px; --grid-icon-pad: 6px; gap: 4px 6px; padding: 12px; }
+.file-grid.size-lg { --grid-min: 196px; --grid-preview-height: 140px; --grid-icon: 84px; --grid-icon-font: 58px; --grid-icon-pad: 10px; gap: 8px 12px; padding: 20px; }
+.file-grid.size-xl { --grid-min: 260px; --grid-preview-height: 186px; --grid-icon: 112px; --grid-icon-font: 76px; --grid-icon-pad: 12px; gap: 10px 16px; padding: 24px; }
+.file-card { padding: 4px 4px 8px; border-radius: 10px; border: 1px solid transparent; background: transparent; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s; }
+.file-card:hover { background: color-mix(in srgb, var(--primary-color) 6%, transparent); border-color: transparent; }
+.file-card.selected { background: color-mix(in srgb, var(--primary-color) 11%, transparent); border-color: var(--primary-color); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 40%, transparent) inset; }
+.file-card.selected:hover { background: color-mix(in srgb, var(--primary-color) 15%, transparent); }
+.file-card .card-icon-area { width: 100%; height: var(--grid-preview-height); padding: var(--grid-icon-pad); border-radius: 8px; background: transparent; align-items: center; justify-content: center; }
+.file-card .card-icon-area .icon-wrapper,
+.file-card.type-directory .card-icon-area .icon-wrapper,
+.file-card.type-file .card-icon-area .icon-wrapper { width: var(--grid-icon); height: var(--grid-icon); padding: 0; border-radius: 6px; background: transparent; overflow: visible; }
+.file-card.type-image .card-icon-area,
+.file-card.type-video .card-icon-area { padding: 4px; align-items: stretch; justify-content: stretch; background: transparent; }
+.file-card.type-image .card-icon-area .icon-wrapper,
+.file-card.type-video .card-icon-area .icon-wrapper { width: 100%; height: 100%; border-radius: 8px; background: transparent; overflow: hidden; }
+.file-card .card-icon-area .card-thumb { object-fit: contain; background: transparent; border-radius: 6px; }
+.file-card.type-image .card-icon-area .card-thumb,
+.file-card.type-video .card-icon-area .card-thumb { border-radius: 6px; background: transparent; }
+.file-card .card-info { padding: 6px 6px 2px; }
+.file-card .card-name { font-size: 13px; line-height: 1.4; min-height: calc(1.4em * 2); max-height: calc(1.4em * 2); overflow-wrap: anywhere; word-break: normal; text-align: center; }
+/* 网格卡片悬浮按钮隐藏（下载/重命名/删除走右键菜单），保持 Ubuntu 风格的干净网格 */
+.file-card .card-actions,
+.file-card:hover .card-actions { display: none; }
+
+/* 框选矩形 */
+.fo-marquee { position: fixed; display: none; pointer-events: none; border: 1px solid color-mix(in srgb, var(--primary-color) 85%, transparent); background: color-mix(in srgb, var(--primary-color) 12%, transparent); border-radius: 4px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset; z-index: 900; }
+body.fo-dragging { cursor: default; user-select: none; -webkit-user-select: none; }
+
+/* 已选计数胶囊（非按钮，仅状态提示） */
+.fo-selected-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent); white-space: nowrap; }
+.fo-selected-pill i { font-size: 13px; }
+
+/* 右键上下文菜单 */
+.fo-context-menu { position: fixed; display: none; flex-direction: column; min-width: 200px; padding: 6px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: var(--shadow-lg); z-index: 2600; animation: foMenuIn 0.12s ease; }
+@keyframes foMenuIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+.fo-menu-header { padding: 6px 10px 4px; font-size: 11px; color: var(--text-muted); letter-spacing: 0.2px; }
+.fo-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text-primary); font-size: 13px; text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.fo-menu-item i { font-size: 15px; width: 18px; text-align: center; color: var(--text-secondary); flex-shrink: 0; transition: color 0.15s; }
+.fo-menu-item:hover:not(:disabled) { background: var(--hover-bg); }
+.fo-menu-item:hover:not(:disabled) i { color: var(--primary-color); }
+.fo-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.fo-menu-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.1); color: #dc2626; }
+.fo-menu-danger:hover:not(:disabled) i { color: #dc2626; }
+.fo-menu-sep { height: 1px; margin: 4px 6px; background: var(--border-color); }
+
+/* 确认弹窗 */
+.fo-confirm-dialog { width: 560px; }
+.fo-confirm-block { margin-bottom: 14px; font-size: 13px; color: var(--text-primary); }
+.fo-confirm-target { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; min-width: 0; }
+.fo-confirm-label { font-weight: 600; color: var(--text-secondary); flex-shrink: 0; }
+.fo-confirm-path { flex: 1; min-width: 0; font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; font-size: 12px; color: var(--primary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-confirm-items-title { font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+.fo-confirm-chip-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+.fo-confirm-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-color); font-size: 12px; color: var(--text-primary); }
+.fo-chip-icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; color: var(--text-secondary); }
+.fo-chip-icon i { font-size: 14px; line-height: 1; color: var(--text-secondary); }
+.fo-chip-icon svg { width: 16px; height: 16px; display: block; }
+.fo-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+.fo-chip-more { color: var(--text-muted); border-style: dashed; }
+.fo-confirm-summary { color: var(--text-secondary); line-height: 1.6; }
+.fo-summary-truncated { margin-top: 6px; color: #d97706; font-size: 12px; display: flex; align-items: flex-start; gap: 6px; }
+.fo-confirm-hint { padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); background: var(--bg-color); border: 1px solid var(--border-color); }
+.fo-hint-danger { color: #b91c1c; background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25); }
+
+/* 属性弹窗：关闭淡入/上滑/过渡动画，且不使用全屏暗遮罩，避免开关属性时整页瞬间变暗/变亮造成闪烁 */
+#foPropsModal { background: transparent; transition: none; }
+#foPropsModal.active { animation: none; transition: none; }
+#foPropsModal .fo-props-dialog { width: 560px; animation: none; transition: none; transform: none; opacity: 1; box-shadow: var(--shadow-lg), 0 12px 36px rgba(0,0,0,0.18), 0 0 0 1px var(--border-color); }
+#foPropsModal .fo-props-dialog .modal-body { min-height: 380px; }
+.fo-props-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; min-width: 0; }
+.fo-props-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--bg-color); border: 1px solid var(--border-color); font-size: 20px; color: var(--primary-color); overflow: hidden; }
+.fo-props-icon svg { display: block; }
+.fo-props-head-text { min-width: 0; flex: 1; }
+.fo-props-name { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-props-path-sub { margin-top: 2px; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-props-table { border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; background: var(--bg-color); }
+.fo-props-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 12px; font-size: 12px; line-height: 1.5; border-bottom: 1px solid var(--border-color); }
+.fo-props-row:last-child { border-bottom: none; }
+.fo-props-label { flex: none; width: 92px; color: var(--text-secondary); font-weight: 500; }
+.fo-props-value { flex: 1; min-width: 0; color: var(--text-primary); word-break: break-word; overflow-wrap: anywhere; }
+.fo-props-mono { font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; font-size: 11.5px; }
+.fo-props-loading { display: flex; align-items: center; gap: 8px; padding: 14px 12px; font-size: 12px; color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color); }
+.fo-props-error { padding: 12px; font-size: 12px; color: #b91c1c; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; }
+.fo-props-warn { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 12px; line-height: 1.5; color: #d97706; }
+
+/* 操作记录面板（外框复用 files.html 的 task-panel/task-header/task-list 样式） */
+.fo-op-panel { width: 560px; }
+.fo-op-item { padding: 12px 16px; }
+.fo-op-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.fo-op-title { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.fo-op-status { font-size: 12px; font-weight: 500; margin-left: 4px; }
+.fo-op-status.running { color: var(--primary-color); }
+.fo-op-status.completed { color: var(--icon-image); }
+.fo-op-status.failed { color: #ef4444; }
+.fo-op-status.cancelled { color: var(--text-muted); }
+.fo-op-cancel-btn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-secondary); border-radius: 6px; font-size: 12px; padding: 3px 8px; cursor: pointer; transition: all 0.15s; }
+.fo-op-cancel-btn:hover:not(:disabled) { border-color: #ef4444; color: #ef4444; }
+.fo-op-cancel-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.fo-op-progress { height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+.fo-op-progress-fill { height: 100%; border-radius: 3px; background: var(--primary-gradient); transition: width 0.2s; }
+.fo-op-progress-fill.completed { background: var(--icon-image); }
+.fo-op-progress-fill.failed { background: #ef4444; }
+.fo-op-progress-fill.cancelled { background: var(--text-muted); }
+.fo-op-meta { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+.fo-op-path { font-size: 12px; color: var(--text-muted); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-op-reasons { margin-top: 4px; font-size: 12px; color: var(--text-secondary); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fo-op-reason { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; background: rgba(239, 68, 68, 0.1); color: #dc2626; font-size: 11px; white-space: nowrap; }

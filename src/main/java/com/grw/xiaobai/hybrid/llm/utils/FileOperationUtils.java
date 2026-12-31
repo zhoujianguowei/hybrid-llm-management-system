@@ -32,6 +32,25 @@ public final class FileOperationUtils {
         return false;
     }
 
+    /**
+     * 通过源/目标所在目录的 FileStore 预判断是否跨盘移动。
+     * 无法判断（目录不存在或平台不支持）时返回 false，由 rename 失败后的跨设备异常兜底。
+     */
+    public static boolean isCrossDeviceMove(Path source, Path target) {
+        try {
+            Path sourceDir = source.toAbsolutePath().normalize().getParent();
+            Path targetDir = target.toAbsolutePath().normalize().getParent();
+            if (sourceDir == null || targetDir == null
+                    || !Files.exists(sourceDir, LinkOption.NOFOLLOW_LINKS)
+                    || !Files.exists(targetDir, LinkOption.NOFOLLOW_LINKS)) {
+                return false;
+            }
+            return !Files.getFileStore(sourceDir).equals(Files.getFileStore(targetDir));
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     public static String mapErrorReason(Throwable t) {
         if (t instanceof java.nio.file.NoSuchFileException || t instanceof java.io.FileNotFoundException) {
             return "file.not_found";
