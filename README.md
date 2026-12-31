@@ -7,7 +7,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-Java%20Web-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Inference](https://img.shields.io/badge/Inference-llama.cpp%20%7C%20OpenAI%20API-blue)](https://github.com/ggml-org/llama.cpp)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#)
-[![Release](https://img.shields.io/badge/Release-v1.15-brightgreen)](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)
+[![Release](https://img.shields.io/badge/Release-v1.20-brightgreen)](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ![Demo](imgs/demo.gif)
@@ -48,7 +48,8 @@ Built on **Java + Spring Boot** (with Bootstrap 5 on the frontend), the system s
 | 🔥 **Thinking Mode Auto-Detection** | Automatically detects thinking-mode support by recognizing the Jinja template embedded in GGUF files. Thinking level can be flexibly selected at model startup or during chat runtime, with no manual configuration required. Verified models include: unsloth-quantized qwen3.8 series, gemma4, hy3, deepseek-v4-flash-0731, inkling-small, minimax-m3, and other common open-source models |
 | ⚡ **Deep llama.cpp Integration** | Full support for multi-GPU parallel acceleration (SM Tensor) and Speculative Decoding, including MTP (Multi-Token Prediction), DFlash, and DSpark types, significantly increasing inference throughput and response speed |
 | 🔒 **Fully Offline & Out-of-the-Box** | Frontend resources are 100% localized with zero dependency on external CDNs, ensuring smooth operation even in high-security intranet environments |
-| 🚀 **Zero-Config Deployment & Cross-Platform** | Fully compatible with Windows, Linux, and macOS. No database installation or configuration required; deployed as a single JAR package for a true "start-and-run" experience |
+| 🚀 **Zero-Config Deployment & Cross-Platform** | Fully compatible with Windows, Linux, and macOS. Release packages from v1.20 onward include a bundled JDK — no manual JDK installation is required, and startup is one-click after extraction. No database installation or configuration required, for a true "start-and-run" experience |
+| 📁 **Rich File Management** | Supports multi-select and marquee selection, batch copy / move / delete, rename, thumbnails, multi-dimensional sorting, search and filtering, plus online preview for text / Markdown / PDF / images / audio and video |
 | 🛡️ **Fine-Grained Path Permissions** | Path-inheritance based validation mechanism covering five core permissions: Read, Execute, Upload, Download, and Delete. Supports minimum role restrictions and per-user authorization to ensure absolute data security |
 | 📂 **Project-Level AI Code Analysis** | Supports bulk file upload with automatic text extraction. Key files from an entire source directory can be submitted to the AI at once for cross-file project analysis and refactoring suggestions |
 | ⚙️ **GGUF Automated Lifecycle Management** | Automatically recognizes sharded GGUF files with one-click merge support. Built-in naming convention checks ensure model files are uniform and easy to retrieve or schedule |
@@ -141,16 +142,20 @@ For more screenshots and details, see the in-app usage guide (linked from the lo
 
 ![File Manager Main Interface](imgs/file-manager-main.png)
 
+- **Batch Operations**: Supports click, Ctrl / Shift multi-select and marquee selection (with edge auto-scroll); the context menu provides batch copy, move and delete. Supports renaming a single file or directory, with progress percentage, transfer speed and ETA displayed during operations and immediate cancellation.
+- **Properties & Summary**: The context menu provides a properties view with file details and folder size / item-count summaries; the properties dialog opens instantly without blocking other operations.
+- **Thumbnails & Icons**: Images, GIFs and videos load thumbnails on demand, with a play badge on video thumbnails; fine-grained icons distinguish archives, documents, spreadsheets, presentations, fonts and more.
+- **Sorting, Filtering & Views**: Sort by name / size / modified time / type; fuzzy filename matching and wildcard filtering (e.g. `*.py`) are supported; switch between list view and tile view (tile view by default), with sorting, filtering, view and icon-size preferences remembered.
 - **Smart Upload**: Supports drag-and-drop file upload and chunked upload for large files, with real-time progress display for each chunk and the overall percentage in the right task bar.
 ![File Upload Progress](imgs/file-upload-progress.png)
 - **Flexible Download**: Supports downloading files or folders. Individual files download directly, while folders are automatically packaged into `.zip` archives in the background; compression progress is viewable in the download task list.
-- **Multimedia Preview**: Supports online preview of multiple formats without download.
-  - Images (JPG, PNG): full-screen view support
-  - Video: Range request support, freely draggable progress bar
+- **Multimedia & Document Preview**: Supports online preview of multiple formats without download.
+  - Images: fullscreen view and navigation between images
+  - Video: progress seeking, fullscreen playback and keyboard shortcuts
+  - Audio: audio information card
   - Documents (PDF): online preview support
-  - Text/Code: preview support for common text formats including TXT, Java, Python, JS, HTML, JSON, YAML, etc.
-- **Search**: Supports fuzzy filename matching with wildcards (e.g., `*.py`) for quick filtering of specific file types.
-- **View Switching**: Toggle between list view (detailed properties) and tile view (suitable for image browsing).
+  - Text / Code / Markdown: line numbers, word wrap, copy, Markdown rendered/source toggle, and common formats including TXT, Java, Python, JS, HTML, JSON, YAML, etc.
+  - Unsupported formats (such as AVI) show a direct prompt instead of opening the preview window
 - **Secure Deletion**: Deletion requires double confirmation, strict `DELETE` permission validation; protected paths cannot be deleted even by administrators.
 
 ### 4. Fine-Grained Permission System
@@ -210,6 +215,7 @@ For more screenshots and details, see the in-app usage guide (linked from the lo
 
 | Version | Changes |
 | :--- | :--- |
+| **v1.20** | 1. Major file manager upgrade: multi-select and marquee selection, batch copy / move / delete (progress, speed, ETA, immediate cancel), single file / directory rename, image / GIF / video thumbnails, fine-grained type icons, multi-dimensional sorting, default tile view with remembered state, text / Markdown document preview, and preview fullscreen / shortcut improvements<br />2. New navigation and layout: left icon navigation unifies module entries, improved AI chat layout and history loading, in-app usage guide, and support for different screen resolutions<br />3. AI chat enhancements: `off` thinking level support (compatible with new templates such as Qwen4), no duplicate off option in hybrid thinking dropdown, persistent error dialog requiring manual confirmation, markdown bold / italic rendering fixes, and Enter as the default send shortcut<br />4. Security and stability hardening: path traversal and symlink safety handling, clearer error messages, fixed preview segmented reading, and fixed cleanup race for packaged directory downloads<br />5. Bundled JDK: release packages from v1.20 onward include a JDK — no manual JDK installation is required, and startup is one-click after extraction<br />6. Smooth fade transitions for modals and overlays across the site, fixing open / close flicker; unified thinking level wording |
 | **v1.15** | 1. Added Strata inference engine support in OpenAPI model scan<br />2. Added inline Mermaid diagram rendering in AI chat<br />3. Fixed multiple message markdown rendering bugs, chunked upload interruptions under network instability, OOM caused by original large photos, and inflated prompt speed stats |
 | **v1.14** | 1. Added ExLlamaV3 (tabbyapi) engine support: OpenAI-compatible model list parsing with duplicate model deduplication<br />2. Added detailed stream chat usage/timings parsing for vLLM / SGLANG / ExLlamaV3; client-side measurement of first-token latency and generation speed when the engine does not provide timings (note: usage in vLLM's OpenAI response does not include cached token statistics)<br />3. Compatible with both `reasoning_content` and `reasoning` thinking fields, enabling thinking-mode display for vLLM |
 | **v1.13** | 1. Added --load-mode and --lazy-mode launch parameters (only applicable to llama.cpp, not applicable to ik_llama.cpp)<br />2. Speculative Decoding enhancements: added n-min and draft-ngl parameters; MTP draft file supports manual selection (auto-detects the mtp/ directory when left blank); DFlash/DSpark require a .gguf draft with real-time validation and file existence check before launch<br />3. AI chat enhancements: model feature configuration can override the auto-detected capabilities/thinking modes of local models; relaxed thinking level validation (a non-thinking level is no longer required); hover tooltips added to the thinking mode dropdown; new sandboxed HTML preview pane, LaTeX formula rendering, and the model name is now shown in message rendering<br />4. Fixed issues including model restart port reuse, hardened model stop flow, session titles overwritten by auto-titling, missing per-turn speed display, scroll jitter on session switch, message rendering wrongly splitting prose as lists, chunked upload interrupted by file changes, and large directory deletion timeout<br />5. Extended login session lifetime from 2 to 12 hours and WebSocket idle timeout from 1 to 10 hours |
@@ -237,76 +243,28 @@ For more screenshots and details, see the in-app usage guide (linked from the lo
 
 ## 🚀 Quick Start
 
-1. **Prepare the environment**: Install JDK 8 or above (the Ultimate Edition additionally requires the [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) executable — see the [Installation Guide](#-installation-guide)).
-2. **Download & run**: Download the [latest release package](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases) (the open-source edition has no license restrictions) or [build from source](#-build--development); extract it and run the launcher script for your platform.
-3. **Log in & configure**: Open [http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html) in your browser. Default credentials are `admin` / `admin`; please change them after the first login.
+1. **Download & run**: Download the [latest release package](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases) (the open-source edition has no license restrictions). **Release packages from v1.20 onward include a bundled JDK — no manual JDK installation is required**; extract the package and run the launcher script for your platform for one-click startup. For Ultimate Edition local model scheduling, prepare the [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) executable separately.
+2. **Log in**: Open [http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html) in your browser. Default credentials are `admin` / `admin`; please change them after the first login.
 
 ---
 
 ## 🛠 Installation Guide
 
-> The complete installation flow below is demonstrated on **Windows**; Linux / macOS steps are similar.
+> Starting with v1.20, release packages include a bundled JDK — no manual JDK installation is required. Extract the package and run the launcher script for your platform for one-click startup.
 
-### Official Test Environment Reference
+### Required Resources
 
-- **OS**: Windows 10 64-bit / Ubuntu 22.04 LTS / macOS (M1 Pro)
-- **CPU**: Intel i7-13700K / Dual Xeon E5-2696 v4
-- **GPU**: NVIDIA RTX 2080 Ti (11GB/22GB Modified)
-- **RAM**: 32GB / 128GB DDR4
+- **Runtime environment**: Windows 10 64-bit / Ubuntu 22.04 LTS / macOS (M1 Pro) or compatible systems
+- **Release package**: Download the [latest release package](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases) (no license required for the open-source edition; v1.20 and later include a bundled JDK)
+- **Ultimate Edition (optional)**: For local model scheduling, prepare the [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) executable. Windows systems with NVIDIA GPUs also need the matching cudart resources. The open-source edition uses an OpenAI-compatible API for AI chat and does not require llama.cpp.
+- **Hardware reference**: CPU Intel i7-13700K / Dual Xeon E5-2696 v4; GPU NVIDIA RTX 2080 Ti (11GB); RAM 32GB / 128GB DDR4
 
-### Installation Steps (Windows Demo)
+### Initial Account & Password
 
-**1. Install JDK**
-
-Install [JDK 8 or above](https://www.oracle.com/java/technologies/downloads/#java8) (JDK 8 is recommended, as it has been tested across multiple platforms) and add the Java executable path to your system environment variables. On Linux or macOS, add the Java bin path to your PATH.
-![JDK Environment Configuration](imgs/install-jdk-env.png)
-
-**2. Install llama.cpp (Ultimate only)**
-
-Not required for the open-source edition. Download and extract [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) (pick the build for your platform). **For Windows systems with NVIDIA GPUs, you must also download the corresponding cudart resources and place them in the extracted directory** (e.g., if using CUDA 13.3, download cudart 13.3).
-![llama.cpp and cudart Installation](imgs/install-llama-cpp-cudart.png)
-
-**3. Download & Extract the Release Package**
-
-Download the [latest release package](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases), extract it, and run the corresponding launcher script. JVM parameters can be adjusted as needed.
-![JAR Download and Run Script](imgs/install-jar-release.png)
-![JAR Startup Configuration](imgs/install-jar-config.png)
-
-**4. Start the Service & Complete Basic Configuration**
-
-Once the JAR has started, open [http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html) in your browser. Default credentials are `admin` / `admin`; you must change your password after the first login.
-![Login Page](imgs/install-login-page.png)
-
-**5. View the Usage Guide**
-
-After logging in, the question mark button in the toolbar opens the detailed usage guide and feature documentation. The open-source edition requires no license and can be used directly; for Ultimate Edition licensing, see [Open-Source Edition vs Ultimate Edition](#-open-source-edition-vs-ultimate-edition).
-![Help Guide](imgs/install-help-guide.png)
-
-Steps 6 ~ 8 below configure local model scheduling and apply to the Ultimate Edition only; for the open-source edition, simply configure an OpenAI-compatible API in the AI chat system settings instead.
-
-**6. Configure Model Management**
-
-On first entry to the model management page, fill in the directory containing GGUF model files and the directory of the llama.cpp executable; the system will then automatically detect and list available models. The **Model Naming And Shard Merge** button shows the detailed GGUF directory layout and naming conventions, and supports automatic shard detection and merging.
-![Model Management Configuration](imgs/install-model-config.png)
-![Model Naming and Shard Merge](imgs/install-model-naming-merge.png)
-
-**7. Configure GPU Monitoring (Optional, NVIDIA GPUs Only)**
-
-Use `where nvidia-smi` (Windows) or `which nvidia-smi` (Linux/macOS) to find the system path of `nvidia-smi`, then add it on the model settings page. GPU information will be visible once configured.
-![Configure nvidia-smi Path](imgs/install-nvidia-smi-path.png)
-![GPU Information Display](imgs/install-gpu-info.png)
-![GPU Monitoring Panel](imgs/install-gpu-monitor.png)
-
-**8. Start a Model**
-
-![Model Startup](imgs/install-model-start.png)
-![Model Running](imgs/install-model-running.png)
-
-**9. Start AI Chat**
-
-**Ultimate Edition v1.1 and above supports automatic detection of locally deployed models — no OpenAI API or model thinking-level parameters need to be configured. For the open-source edition, configure an OpenAI-compatible API (e.g., a locally running llama.cpp server or Ollama) in system settings.**
-![AI Chat Demo](imgs/install-chat-demo.png)
-![AI Deep Thinking Mode](imgs/install-chat-thinking.png)
+- URL: [http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html)
+- Initial username: `admin`
+- Initial password: `admin`
+- Please change the credentials after the first login. After logging in, open the in-app usage guide for detailed instructions.
 
 ---
 
@@ -314,21 +272,21 @@ Use `where nvidia-smi` (Windows) or `which nvidia-smi` (Linux/macOS) to find the
 
 ### Requirements
 
-- JDK 8 or above (JDK 8 / 11 recommended)
+- JDK 8 or above (JDK 8 / 11 recommended; required only for building from source — release packages from v1.20 onward include a bundled JDK)
 - Gradle: not required — use the Wrapper shipped with this repository (`./gradlew` / `gradlew.bat`)
 
 ### Build from Source
 
 ```bash
-# Compile and produce the executable jar: build/libs/hybridLLM-v1.15_release_base.jar
+# Compile and produce the executable jar: build/libs/hybridLLM-v1.20_release_base.jar
 ./gradlew bootJar
 
 # Package release archives (jar + launcher scripts):
-# base-hybridLLM-v1.15-windows-amd64.zip / linux-amd64.tar.gz / darwin-arm64.tar.gz
+# base-hybridLLM-v1.20-windows-amd64.zip / linux-amd64.tar.gz / darwin-arm64.tar.gz
 ./gradlew buildJar
 
 # Run
-java -jar build/libs/hybridLLM-v1.15_release_base.jar
+java -jar build/libs/hybridLLM-v1.20_release_base.jar
 ```
 
 Then open `http://localhost:8098/command/static/file/login.html` in your browser. Default credentials are `admin` / `admin` (**change them immediately after first login**).
@@ -343,7 +301,7 @@ Configuration lives in `src/main/resources/application.yml` (the `sit` profile i
 | `server.servlet.context-path` | `/command` | Context path |
 | `spring.servlet.multipart.max-file-size` | `200MB` | Max upload size per file |
 | `swagger.enable` | `true` | Swagger docs switch, **recommended `false` in production** |
-| `llm.version` | `v1.15_release_base` | Version identifier (fixed to `release_base` for the open-source edition) |
+| `llm.version` | `v1.20_release_base` | Version identifier (fixed to `release_base` for the open-source edition) |
 
 Running-time settings such as file storage directories, AI feature definitions, and attachment size limits are maintained in the system settings page after login (persisted to the data directory; no external database required).
 
@@ -396,11 +354,7 @@ The **Ultimate Edition** is the closed-source commercial version. It adds llama.
 
 - Ultimate Edition releases include a built-in **30-day full-feature free trial**; after the trial you can buy a one-time, lifetime license.
 - The Ultimate Edition uses a **fully offline, one-machine-one-code** mechanism. The machine code is computed from your CPU / motherboard / operating system; replacing the GPU, hard drive or RAM does not invalidate your license; full licensing rules are described in the Ultimate Edition release package.
-- Please fill in your **Machine Code** and **email address to receive the license code** in the **Notes/Reference** field on the Wise payment page. If you forget, send your payment receipt together with the machine code to `zhoujianguowei@gmail.com` (manual issuance within 24 hours).
-
-| Software Version | Lifetime Price | Offline Payment Link |
-| :--- | :--- | :--- |
-| 👑 **Ultimate Edition** | **$19** / Lifetime | [Purchase via Wise](https://wise.com/pay/r/-5LpLO3Vcn6x4Cc) |
+- To purchase a license or ask licensing questions, contact `zhoujianguowei@gmail.com` with your **Machine Code** and the **email address to receive the license code** (manual issuance within 24 hours).
 
 > **🔒 Privacy Guarantee**: During operation the system is 100% isolated from external networks with no telemetry or data collection; the open-source edition's code is fully public and can be audited at any time.
 
@@ -411,6 +365,10 @@ The **Ultimate Edition** is the closed-source commercial version. It adds llama.
 **Q: What is the difference between the open-source edition and the Ultimate Edition?**
 
 A: The open-source edition is this repository, licensed free under Apache-2.0, covering file management, user management, AI chat (via an OpenAI-compatible API), and the permission system. The Ultimate Edition adds llama.cpp local model scheduling, thinking-mode auto-detection, resource monitoring, and scheduled shutdown/reboot, and is a closed-source one-time-purchase product — see [Open-Source Edition vs Ultimate Edition](#-open-source-edition-vs-ultimate-edition).
+
+**Q: Do v1.20 and later versions require a manual JDK installation?**
+
+A: No. Starting with v1.20, release packages include a bundled JDK; no manual JDK installation is required — extract the package and run the launcher script for your platform for one-click startup.
 
 **Q: Why is there no GPU monitoring panel on macOS?**
 
@@ -426,7 +384,7 @@ A: No. The machine code is computed from the CPU, motherboard, and operating sys
 
 **Q: How long is the trial period, and how do I purchase the Ultimate Edition?**
 
-A: Ultimate Edition releases include a 30-day full-feature free trial. After the trial expires, you can purchase a lifetime license via the [Wise payment link](#-open-source-edition-vs-ultimate-edition) ($19). Please include your machine code and receiving email in the payment notes.
+A: Ultimate Edition releases include a 30-day full-feature free trial. After the trial expires, please contact `zhoujianguowei@gmail.com` to purchase a lifetime license, providing your machine code and the email address to receive the license code.
 
 **Q: Why does AI chat ask me to configure an OpenAI API?**
 

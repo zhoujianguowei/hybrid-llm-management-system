@@ -7,7 +7,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-Java%20Web-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Inference](https://img.shields.io/badge/Inference-llama.cpp%20%7C%20OpenAI%20API-blue)](https://github.com/ggml-org/llama.cpp)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#)
-[![Release](https://img.shields.io/badge/Release-v1.15-brightgreen)](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)
+[![Release](https://img.shields.io/badge/Release-v1.20-brightgreen)](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ![功能演示](imgs/demo.gif)
@@ -48,7 +48,8 @@
 | 🔥 **思考模式自动检测** | 通过识别 GGUF 文件内置的 Jinja 模板，自动检测模型是否支持思考模式，启动时与对话运行时均可灵活选择思考等级，无需手动配置。已验证支持：unsloth 量化的 qwen3.8 系列、gemma4、hy3、deepseek-v4-flash-0731、inkling-small、minimax-m3 等常见开源模型 |
 | ⚡ **深度集成 llama.cpp** | 全面支持多 GPU 并行加速（SM Tensor）与预测推理（Speculative Decoding）加速，涵盖 MTP (Multi-Token Prediction)、DFlash、DSpark 三种类型，显著提升大模型推理的吞吐量与响应速度 |
 | 🔒 **完全离线，开箱即用** | 前端资源 100% 本地化，不依赖任何外网 CDN，确保在极高安全要求的内网环境下依然能够流畅运行 |
-| 🚀 **零配置部署 & 跨平台** | 全面兼容 Windows、Linux、macOS 三大主流平台；无需安装与配置数据库，采用单 Jar 包部署模式，真正实现"启动即运行" |
+| 🚀 **零配置部署 & 跨平台** | 全面兼容 Windows、Linux、macOS 三大主流平台；v1.20 及以后版本发布包内置 JDK，无需手动安装 JDK，解压后一键启动；无需安装与配置数据库，真正实现"启动即运行" |
+| 📁 **丰富的文件管理功能** | 支持多选与框选、批量复制 / 移动 / 删除、重命名、缩略图、多维排序、搜索筛选，以及文本 / Markdown / PDF / 图片 / 音视频在线预览，满足日常文件管理需求 |
 | 🛡️ **细粒度路径权限** | 基于路径继承的权限校验机制，涵盖读取、执行、上传、下载、删除五类核心权限，支持角色最小权限限制及特定用户额外授权，确保私有数据的绝对安全 |
 | 📂 **项目级 AI 代码分析** | 支持文件批量上传并自动提取文本内容，可将整个源代码目录中的关键文件一次性提交给 AI，实现跨文件的项目级代码分析与重构建议 |
 | ⚙️ **GGUF 自动化生命周期管理** | 自动识别 GGUF 分片文件并支持一键合并，内置严格的命名规范检查，确保模型文件统一且易于检索调度 |
@@ -143,16 +144,20 @@
 
 ![文件管理器主界面](imgs/file-manager-main.png)
 
+- **批量操作**：支持单击、Ctrl / Shift 多选与连续框选（含边缘自动滚动），右键菜单可批量复制、移动、删除；支持单文件 / 目录重命名，操作过程显示进度百分比、传输速度和预计剩余时间，可随时取消。
+- **属性与摘要**：右键菜单提供属性查看（文件详情、文件夹大小 / 数量摘要），属性弹窗即时显示，不阻塞其他操作。
+- **缩略图与图标**：图片、GIF、视频自动生成缩略图并按需加载，视频缩略图带播放角标；支持按扩展名区分压缩包、文档、表格、演示文稿、字体等细分类型图标。
+- **排序、筛选与视图**：支持按名称 / 大小 / 修改时间 / 类型排序，支持文件名模糊匹配与通配符筛选（如 `*.py`）；可在列表视图与平铺视图间切换（默认平铺视图），并可记住排序、筛选、视图与图标尺寸设置。
 - **智能上传**：支持文件拖拽上传和大文件分片上传，右侧任务栏实时显示每个分片的上传进度和整体百分比。
 ![文件上传进度](imgs/file-upload-progress.png)
 - **灵活下载**：支持文件或文件夹下载。单个文件直接下载，文件夹自动在后台打包为 `.zip` 压缩包，可在下载任务列表中查看压缩进度。
-- **多媒体预览**：支持多种格式在线预览，无需下载即可查看内容。
-  - 图片 (JPG, PNG)：支持全屏查看
-  - 视频：支持 Range 请求，可随意拖动进度条
+- **多媒体与文档预览**：支持多种格式在线预览，无需下载即可查看内容。
+  - 图片：支持全屏查看与图片间翻页
+  - 视频：支持进度拖动、全屏播放与快捷键控制
+  - 音频：显示音频信息卡片
   - 文档 (PDF)：支持在线预览
-  - 文本/代码：支持 TXT、Java、Python、JS、HTML、JSON、YAML 等常见文本格式预览
-- **搜索**：支持文件名模糊匹配，可使用通配符（如 `*.py`）快速筛选特定类型文件。
-- **视图切换**：支持列表视图（显示详细属性）与平铺视图（适合图片浏览）切换。
+  - 文本 / 代码 / Markdown：支持行号、自动换行、复制、Markdown 渲染与源码切换，支持 TXT、Java、Python、JS、HTML、JSON、YAML 等常见格式
+  - 不支持预览的格式（如 AVI）会直接提示，不会打开预览窗口
 - **安全删除**：删除操作需二次确认，严格校验 `DELETE` 权限，受保护路径即使管理员也无法删除。
 
 ### 4. 细粒度权限体系
@@ -212,6 +217,7 @@
 
 | 版本 | 变更内容 |
 | :--- | :--- |
+| **v1.20** | 1. 文件管理大幅升级：支持多选与框选、批量复制 / 移动 / 删除（进度、速度、预计剩余时间、取消即时生效）、单文件 / 目录重命名、图片 / GIF / 视频缩略图、细分类型图标、多维排序、默认平铺视图与状态记忆；文本 / Markdown 文档预览、预览全屏与快捷键优化<br />2. 全新导航与界面布局：左侧图标导航统一整合各功能入口，AI 对话布局与历史加载优化，使用说明可在应用内直接查看，适配不同屏幕分辨率<br />3. AI 对话增强：支持思考关闭档 `off`（兼容 Qwen4 等新模板）、混合思考下拉不再重复显示关闭选项、聊天出错时持续弹窗提示并需手动确认、Markdown 加粗 / 斜体渲染修复、发送快捷键默认 Enter<br />4. 安全与稳定性加固：路径穿越与符号链接安全处理、错误提示更清晰、在线预览分段读取修复、目录打包下载压缩包被误清理修复<br />5. 发布包内置 JDK：v1.20 及以后版本无需手动安装 JDK，解压后运行对应平台启动脚本即可一键启动<br />6. 全站弹窗和遮罩平滑淡入淡出，修复打开 / 关闭闪烁；模型思考档位文案统一 |
 | **v1.15** | 1. 新增 OpenAPI 模型扫描 Strata 推理引擎支持<br />2. 新增 AI 对话 Mermaid 图表内联渲染<br />3. 修复消息 markdown 渲染多处 bug、分片上传网络抖动中断、原始大图 OOM、提示词速度统计虚高等问题 |
 | **v1.14** | 1. 新增 ExLlamaV3（tabbyapi）推理引擎支持：OpenAI 兼容模型列表解析，并对重复模型去重<br />2. 新增 vLLM / SGLANG / ExLlamaV3 流式对话 usage/timings 详细数据解析，引擎未提供 timings 时由客户端测量首 token 延迟、生成速度等指标（注：vLLM 的 OpenAI 响应 usage 中无缓存 token 统计）<br />3. 兼容 `reasoning_content` 与 `reasoning` 两种思考返回字段，支持 vLLM 思考模式显示 |
 | **v1.13** | 1. 新增 --load-mode、--lazy-mode 两个启动参数（仅适用于 llama.cpp，不适用于 ik_llama.cpp）<br />2. 预测解码增强：新增 n-min、draft-ngl 参数；MTP draft 文件支持手动选择（留空自动检测 mtp/ 目录）；DFlash/DSpark 必填 .gguf draft 并实时校验，启动前校验文件存在性<br />3. AI 对话增强：模型功能配置支持覆盖本地自动检测的功能/思考模式；思考等级校验放宽（不再强制要求提供非思考等级）；思考模式下拉框新增悬浮说明；新增沙箱 HTML 预览面板、LaTeX 公式渲染，消息渲染中增加模型名称显示<br />4. 修复重启模型未复用上次成功端口、模型停止流程加固、会话标题被自动标题覆盖、每轮速度展示缺失、会话切换滚动抖动、消息渲染正文被误解析为列表、分片上传因文件被改动中断、大目录删除超时等问题<br />5. 登录会话有效期由 2 小时延长至 12 小时，WebSocket 空闲超时由 1 小时延长至 10 小时 |
@@ -239,76 +245,28 @@
 
 ## 🚀 快速开始
 
-1. **准备环境**：安装 JDK 8 及以上版本（完全版还需下载 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) 可执行文件，详见 [安装说明](#-安装说明)）。
-2. **下载运行**：下载[最新发布包](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)（开源版无授权限制），或直接[从源码构建](#-构建与开发)；解压后运行对应平台的启动脚本即可。
-3. **登录配置**：浏览器打开 [http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html)，初始账号密码为 `admin` / `admin`，首次登录成功后请修改账号密码。
+1. **下载运行**：下载[最新发布包](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)（开源版无授权限制）；**v1.20 及以后版本发布包内置 JDK，无需手动安装 JDK**，解压后运行对应平台的启动脚本即可一键启动。完全版如需本地模型调度，请另行准备 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases)。
+2. **登录系统**：浏览器打开 [http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html)，初始账号密码为 `admin` / `admin`，首次登录成功后请修改账号密码。
 
 ---
 
 ## 🛠 安装说明
 
-> 以下以 **Windows 系统**为例演示完整安装流程，Linux / macOS 操作类似。
+> 自 v1.20 起，发布包内置 JDK，无需手动安装 JDK，解压后运行对应平台启动脚本即可一键启动。
 
-### 官方测试环境参考
+### 所需资源
 
-- **OS**: Windows 10 64-bit / Ubuntu 22.04 LTS / macOS (M1 Pro)
-- **CPU**: Intel i7-13700K / Dual Xeon E5-2696 v4
-- **GPU**: NVIDIA RTX 2080 Ti (11GB/22GB Modified)
-- **RAM**: 32GB / 128GB DDR4
+- **运行环境**：Windows 10 64-bit / Ubuntu 22.04 LTS / macOS (M1 Pro) 或兼容系统
+- **发布包**：下载[最新发布包](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)（开源版无授权限制；v1.20 及以后版本内置 JDK）
+- **完全版（可选）**：如需本地模型调度，需准备 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) 可执行文件；NVIDIA 显卡的 Windows 系统还需对应的 cudart 资源。开源版通过 OpenAI 兼容 API 使用 AI 对话，无需准备 llama.cpp
+- **硬件参考**：CPU Intel i7-13700K / Dual Xeon E5-2696 v4；GPU NVIDIA RTX 2080 Ti (11GB)；RAM 32GB / 128GB DDR4
 
-### 安装步骤（Windows 演示）
+### 初始账号密码
 
-**1. 安装 JDK**
-
-安装 [JDK 8 及以上版本](https://www.oracle.com/java/technologies/downloads/#java8)（推荐 JDK 8，该版本经过多平台测试），并将 Java 可执行路径添加到系统环境变量。Linux 或 macOS 系统需要将 java bin 路径添加到 PATH 中。
-![JDK环境变量配置](imgs/install-jdk-env.png)
-
-**2. 安装 llama.cpp(完全版需要)**
-
-开源版无需此步骤。下载并解压 [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases)（按自身平台选择）。**对于 NVIDIA 显卡的 Windows 系统，还需要下载对应的 cudart 资源，并放入解压后的目录中**（例如 CUDA 版本为 13.3 则下载 cudart 13.3）。
-![llama.cpp和cudart安装](imgs/install-llama-cpp-cudart.png)
-
-**3. 下载并解压发布包**
-
-下载[最新版本的压缩包文件](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)，解压后运行对应的启动脚本即可，可根据需要调整 JVM 参数。
-![JAR包下载与运行脚本](imgs/install-jar-release.png)
-![JAR启动配置](imgs/install-jar-config.png)
-
-**4. 启动服务并完成基础配置**
-
-Jar 包启动完成后，浏览器打开 [http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html)。初始账号密码为 `admin` / `admin`，首次登录成功后需要修改账号密码。
-![登录页面](imgs/install-login-page.png)
-
-**5. 查看使用指南**
-
-登录成功后，可点击工具栏页面的问号按钮查看详细的使用指南以及功能说明。开源版无需任何授权即可直接使用；完全版的授权更新方式见 [开源版与完全版](#-开源版与完全版)。
-![使用指南](imgs/install-help-guide.png)
-
-以下步骤（6 ~ 8）为完全版本地模型调度配置；开源版跳过即可，直接在 AI 聊天的系统设置中配置 OpenAI 兼容 API。
-
-**6. 配置模型管理**
-
-首次进入模型管理页面，需要填写模型 GGUF 文件所在目录以及 llama.cpp 执行文件所在目录，填写完成后系统会自动识别出模型列表。**模型命名与分片合并** 按钮可查看详细的 GGUF 文件目录及命名规范，同时支持 GGUF 分片自动检测合并。
-![模型管理配置](imgs/install-model-config.png)
-![模型命名与分片合并](imgs/install-model-naming-merge.png)
-
-**7. 配置 GPU 监控（可选，仅 NVIDIA 显卡）**
-
-使用 `where nvidia-smi` (Windows) 或 `which nvidia-smi` (Linux/macOS) 查看 `nvidia-smi` 所在系统路径，并添加到模型设置页面，添加完成后即可查看 GPU 信息。
-![配置nvidia-smi路径](imgs/install-nvidia-smi-path.png)
-![GPU信息显示](imgs/install-gpu-info.png)
-![GPU监控面板](imgs/install-gpu-monitor.png)
-
-**8. 启动模型**
-
-![模型启动](imgs/install-model-start.png)
-![模型运行中](imgs/install-model-running.png)
-
-**9. 开始 AI 对话**
-
-**v1.1 及以上版本的完全版支持本地部署模型自动检测，无需配置 OpenAI API 和模型思考等级参数；开源版则需在系统设置中配置 OpenAI 兼容 API。**
-![AI对话演示](imgs/install-chat-demo.png)
-![AI深度思考模式](imgs/install-chat-thinking.png)
+- 访问地址：[http://localhost:8098/command/static/file/login.html](http://localhost:8098/command/static/file/login.html)
+- 初始账号：`admin`
+- 初始密码：`admin`
+- 首次登录成功后请修改账号密码；登录后可在应用内查看详细使用指南。
 
 ---
 
@@ -316,21 +274,21 @@ Jar 包启动完成后，浏览器打开 [http://localhost:8098/command/static/f
 
 ### 环境要求
 
-- JDK 8 及以上（推荐 JDK 8 / 11）
+- JDK 8 及以上（推荐 JDK 8 / 11；仅从源码构建时需要，v1.20 及以后版本的发布包已内置 JDK）
 - Gradle：无需安装，使用仓库内置 Wrapper（`./gradlew` / `gradlew.bat`）
 
 ### 从源码构建
 
 ```bash
-# 编译并生成可执行 jar: build/libs/hybridLLM-v1.15_release_base.jar
+# 编译并生成可执行 jar: build/libs/hybridLLM-v1.20_release_base.jar
 ./gradlew bootJar
 
 # 打包三平台发布包（jar + 启动脚本）:
-# base-hybridLLM-v1.15-windows-amd64.zip / linux-amd64.tar.gz / darwin-arm64.tar.gz
+# base-hybridLLM-v1.20-windows-amd64.zip / linux-amd64.tar.gz / darwin-arm64.tar.gz
 ./gradlew buildJar
 
 # 运行
-java -jar build/libs/hybridLLM-v1.15_release_base.jar
+java -jar build/libs/hybridLLM-v1.20_release_base.jar
 ```
 
 浏览器访问 `http://localhost:8098/command/static/file/login.html`，默认账号 `admin` / `admin`（**首次登录后请立即修改**）。
@@ -345,7 +303,7 @@ java -jar build/libs/hybridLLM-v1.15_release_base.jar
 | `server.servlet.context-path` | `/command` | 上下文路径 |
 | `spring.servlet.multipart.max-file-size` | `200MB` | 单文件上传大小上限 |
 | `swagger.enable` | `true` | Swagger 文档开关，**生产环境建议设为 false** |
-| `llm.version` | `v1.15_release_base` | 版本号标识（开源版固定为 `release_base`） |
+| `llm.version` | `v1.20_release_base` | 版本号标识（开源版固定为 `release_base`） |
 
 文件存储目录、AI 功能定义、附件大小限制等运行期配置在登录后的系统设置页面中维护（默认保存于数据目录，无外部数据库依赖）。
 
@@ -398,11 +356,7 @@ src/main/resources/static/        前端静态资源（原生 JS + Bootstrap 5�
 
 - 完全版发布包默认内置 **30 天全功能免费试用**，试用结束后可一次性买断终身授权。
 - 完全版采用**纯离线一机一码**机制，机器码由 CPU / 主板 / 操作系统生成，更换显卡、硬盘、内存等外设不影响授权；详细授权规则见完全版发布包内说明。
-- 请在 Wise 付款页面的 **备注/备忘录 (Notes/Reference)** 中填写您的 **本机机器码 (Machine Code)** 以及 **接收授权码的电子邮箱**；如支付时漏填，请将付款凭证与机器码发送至 `zhoujianguowei@gmail.com`（24 小时内人工签发）。
-
-| 软件版本 | 终身买断价格 | 离线支付链接 |
-| :--- | :--- | :--- |
-| 👑 **完全版 (Ultimate Edition)** | **$19** / 终身 | [点击通过 Wise 购买](https://wise.com/pay/r/-5LpLO3Vcn6x4Cc) |
+- 如需购买授权或咨询授权相关事宜，请通过邮箱 `2546277546@qq.com` 联系，并提供您的 **本机机器码 (Machine Code)** 与 **接收授权码的电子邮箱**（24 小时内人工签发）。
 
 > **🔒 隐私保证**：系统运行期间 100% 隔离外部网络，无任何遥测或数据收集行为；开源版代码完全公开，可随时审计。
 
@@ -413,6 +367,10 @@ src/main/resources/static/        前端静态资源（原生 JS + Bootstrap 5�
 **Q：开源版和完全版有什么区别？**
 
 A：开源版即本仓库代码，基于 Apache-2.0 免费开源，包含文件管理、用户管理、AI 聊天（需配置 OpenAI 兼容 API）、权限体系等核心功能；完全版在其之上增加 llama.cpp 本地模型调度、思考模式自动检测、资源监控、定时开关机等高级功能，为闭源买断制。两者关系详见 [开源版与完全版](#-开源版与完全版)。
+
+**Q：v1.20 及以后版本还需要手动安装 JDK 吗？**
+
+A：不需要。自 v1.20 起发布包内置 JDK，无需手动安装 JDK，解压后运行对应平台的启动脚本即可一键启动。
 
 **Q：macOS 为什么没有 GPU 监控面板？**
 
@@ -428,7 +386,7 @@ A：不会。机器码由 CPU、主板与操作系统共同计算生成，日常
 
 **Q：完全版试用期限是多久？如何购买？**
 
-A：完全版默认内置 30 天全功能免费试用。试用期满后可通过 [Wise 支付链接](#-开源版与完全版) 购买终身买断授权（完全版 $19），付款时请在备注中填写本机机器码与接收邮箱。
+A：完全版默认内置 30 天全功能免费试用。试用期满后如需购买终身买断授权，请通过邮箱 `2546277546@qq.com` 联系，并提供本机机器码与接收授权码的电子邮箱。
 
 **Q：为什么 AI 对话提示需要配置 OpenAI API？**
 
@@ -445,4 +403,4 @@ A：完全版的 GGUF 思考模式自动检测目前采用正则匹配实现，�
 - **项目地址**：[github.com/zhoujianguowei/hybrid-llm-management-system](https://github.com/zhoujianguowei/hybrid-llm-management-system)
 - **下载发布**：[Releases 页面](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)
 - **问题反馈**：欢迎通过 GitHub Issues 提交 Bug 与功能建议
-- **授权/购买咨询**：`zhoujianguowei@gmail.com`
+- **授权/购买咨询**：`2546277546@qq.com`
