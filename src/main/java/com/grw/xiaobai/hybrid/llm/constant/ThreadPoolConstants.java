@@ -31,4 +31,6 @@ public class ThreadPoolConstants {
     public static final String SESSION_CLEAN_SCHEDULED_THREAD_POOL = "sessionCleanScheduledThreadPool";
 
     public static final String UPLOAD_TASK_FLUSH_SCHEDULED_THREAD_POOL = "uploadTaskFlushScheduledThreadPool";
+
+    public static final String FILE_OPERATION_THREAD_POOL_EXECUTOR = "fileOperationThreadPoolExecutor";
 }

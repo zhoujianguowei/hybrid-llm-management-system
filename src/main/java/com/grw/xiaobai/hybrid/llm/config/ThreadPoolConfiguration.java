@@ -123,4 +123,14 @@ public class ThreadPoolConfiguration {
             return t;
         });
     }
+
+    @Bean(name = ThreadPoolConstants.FILE_OPERATION_THREAD_POOL_EXECUTOR)
+    public ExecutorService fileOperationThreadPoolExecutor() {
+        return new ThreadPoolExecutor(
+                4, 8, 60, SECONDS,
+                new LinkedBlockingQueue<>(200),
+                ThreadUtil.createThreadFactory("file-operation-thread-"),
+                new ThreadPoolExecutor.AbortPolicy()
+        );
+    }
 }

@@ -23,6 +23,23 @@ public interface CoreFileOperationService {
 
     ValidationResult validateUploadTask(UploadTask task, String username);
 
+    /**
+     * 复制单个文件，目标已存在时跳过并返回 SKIP。
+     * 源不存在或不是文件抛 NoSuchFileException；拷贝失败以 hutool IORuntimeException 抛出。
+     */
+    ItemResult copyFile(String sourcePath, String targetPath) throws IOException;
+
+    /**
+     * 移动单个文件（跨设备时退化为复制+删除），目标已存在时跳过并返回 SKIP。
+     * 预检异常同 copyFile；rename 失败抛 IOException。
+     */
+    ItemResult moveFile(String sourcePath, String targetPath) throws IOException;
+
+    enum ItemResult {
+        SUCCESS,
+        SKIP
+    }
+
     class ValidationResult {
         private final UploadTask task;
         private final boolean isValid;

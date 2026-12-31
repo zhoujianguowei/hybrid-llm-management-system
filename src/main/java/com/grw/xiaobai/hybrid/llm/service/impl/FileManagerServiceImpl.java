@@ -4,10 +4,14 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.URLUtil;
 import com.grw.xiaobai.hybrid.llm.constant.CacheConstants;
 import com.grw.xiaobai.hybrid.llm.exception.BusinessLogicException;
-import com.grw.xiaobai.hybrid.llm.service.FileManagerService;
-import com.grw.xiaobai.hybrid.llm.service.SystemService;
 import com.grw.xiaobai.hybrid.llm.entity.file.FileInfo;
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationRequest;
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationResponse;
+import com.grw.xiaobai.hybrid.llm.entity.file.FolderSummaryResponse;
 import com.grw.xiaobai.hybrid.llm.manager.UserContextManager;
+import com.grw.xiaobai.hybrid.llm.service.FileManagerService;
+import com.grw.xiaobai.hybrid.llm.service.FileOperationService;
+import com.grw.xiaobai.hybrid.llm.service.SystemService;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -38,6 +42,8 @@ public class FileManagerServiceImpl implements FileManagerService {
     private UserContextManager userContextManager;
     @Resource
     private SystemService systemService;
+    @Resource
+    private FileOperationService fileOperationService;
 
     @Cacheable(value = CacheConstants.MID_TIME_CACHE_NAME, key = "'rootDirectories'")
     public List<String> getRootDirectories() {
@@ -383,5 +389,25 @@ public class FileManagerServiceImpl implements FileManagerService {
         }
         FileUtil.mkdir(dir);
         return dir.exists();
+    }
+
+    @Override
+    public FileOperationResponse executeOperation(FileOperationRequest request) {
+        return fileOperationService.executeOperation(request);
+    }
+
+    @Override
+    public List<FileOperationResponse> listOperations() {
+        return fileOperationService.listOperations();
+    }
+
+    @Override
+    public boolean cancelOperation(String operationId) {
+        return fileOperationService.cancelOperation(operationId);
+    }
+
+    @Override
+    public FolderSummaryResponse getFolderSummary(String path) {
+        return fileOperationService.getFolderSummary(path);
     }
 }

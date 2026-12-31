@@ -4,6 +4,9 @@ import cn.hutool.core.io.FileUtil;
 import com.grw.xiaobai.hybrid.llm.annotation.FilePermission;
 import com.grw.xiaobai.hybrid.llm.constant.ErrorCodeConstants;
 import com.grw.xiaobai.hybrid.llm.entity.file.FileInfo;
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationRequest;
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationResponse;
+import com.grw.xiaobai.hybrid.llm.entity.file.FolderSummaryResponse;
 import com.grw.xiaobai.hybrid.llm.entity.common.ResultModel;
 import com.grw.xiaobai.hybrid.llm.entity.user.UserInfo;
 import com.grw.xiaobai.hybrid.llm.entity.file.DownloadTask;
@@ -30,11 +33,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 
 @RestController
@@ -264,4 +269,26 @@ public class FileManagerController {
                                            @RequestParam("name") @NotBlank String name) {
         return ResultModel.OK(fileManagerService.renameFile(path, name));
     }
+
+    @PostMapping("/operation/execute")
+    public ResultModel<FileOperationResponse> executeOperation(@Valid @RequestBody FileOperationRequest request) {
+        return ResultModel.OK(fileManagerService.executeOperation(request));
+    }
+
+    @GetMapping("/operation/list")
+    public ResultModel<List<FileOperationResponse>> listOperations() {
+        return ResultModel.OK(fileManagerService.listOperations());
+    }
+
+    @PostMapping("/operation/cancel")
+    public ResultModel<Boolean> cancelOperation(@RequestParam("operationId") String operationId) {
+        return ResultModel.OK(fileManagerService.cancelOperation(operationId));
+    }
+
+    @GetMapping("/folder/summary")
+    @FilePermission(value = FilePermissionEnum.EXECUTE, rejectKey = "file.execute_permission_denied")
+    public ResultModel<FolderSummaryResponse> folderSummary(@RequestParam("path") @NotBlank String path) {
+        return ResultModel.OK(fileManagerService.getFolderSummary(path));
+    }
+
 }

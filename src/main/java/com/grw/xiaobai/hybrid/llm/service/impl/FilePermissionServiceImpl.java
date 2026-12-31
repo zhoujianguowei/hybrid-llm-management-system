@@ -17,6 +17,7 @@ import com.grw.xiaobai.hybrid.llm.exception.BusinessLogicException;
 import com.grw.xiaobai.hybrid.llm.exception.InvalidParamException;
 import com.grw.xiaobai.hybrid.llm.manager.FilePermissionManager;
 import com.grw.xiaobai.hybrid.llm.utils.AspectUtil;
+import com.grw.xiaobai.hybrid.llm.utils.FileOperationUtils;
 import com.grw.xiaobai.hybrid.llm.utils.HttpResponseUtil;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -30,6 +31,7 @@ import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.io.File;
+import java.nio.file.InvalidPathException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -56,19 +58,34 @@ public class FilePermissionServiceImpl implements FilePermissionService {
 
     public boolean checkPermission(String path, int mask) {
         UserInfo user = userService.getCurrentUser();
-        if ((mask & FilePermissionMask.DELETE_MASK) != 0 && isPathExplicitlyProtected(path)) {
+        String normalizedPath = normalizeUserPath(path);
+        if ((mask & FilePermissionMask.DELETE_MASK) != 0 && isPathExplicitlyProtected(normalizedPath)) {
             return false;
         }
         if (UserRoleEnum.admin.equals(user.getRole())) {
             return true;
         }
-        return (computePermissionBits(FilePermissionTree.normalizePath(path), new File(path).isDirectory()) & mask) != 0;
+        return (computePermissionBits(normalizedPath, new File(normalizedPath).isDirectory()) & mask) != 0;
     }
 
     public boolean isPathExplicitlyProtected(String path) {
         FilePermissionTree tree = permissionManager.getTree();
-        FilePermissionTree node = tree.searchExactPath(path);
+        FilePermissionTree node = tree.searchExactPath(normalizeUserPath(path));
         return node != null && Boolean.TRUE.equals(node.getFilePermissionRule().getIsProtected());
+    }
+
+    /**
+     * 统一路径口径：解析 . / .. 与父目录符号链接，避免通过路径穿越绕过权限树匹配。
+     */
+    private String normalizeUserPath(String path) {
+        if (path == null) {
+            return null;
+        }
+        try {
+            return FileOperationUtils.canonicalizePath(path).toString();
+        } catch (InvalidPathException e) {
+            return FilePermissionTree.normalizePath(path);
+        }
     }
 
     private int computePermissionBits(String path, boolean isDir) {
@@ -76,7 +93,7 @@ public class FilePermissionServiceImpl implements FilePermissionService {
         UserInfo user = userService.getCurrentUser();
         FilePermissionTree tree = permissionManager.getTree();
         FilePermissionTree[] parents = new FilePermissionTree[1];
-        FilePermissionTree node = tree.searchLastParentOrSelf(path, parents);
+        FilePermissionTree node = tree.searchLastParentOrSelf(FilePermissionTree.normalizePath(normalizeUserPath(path)), parents);
 
         FilePermissionRule parentOrSelfRule = node.getFilePermissionRule();
         boolean exactMatch = node != parents[0];

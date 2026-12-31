@@ -1,6 +1,9 @@
 package com.grw.xiaobai.hybrid.llm.service;
 
 import com.grw.xiaobai.hybrid.llm.entity.file.FileInfo;
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationRequest;
+import com.grw.xiaobai.hybrid.llm.entity.file.FileOperationResponse;
+import com.grw.xiaobai.hybrid.llm.entity.file.FolderSummaryResponse;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
@@ -53,6 +56,26 @@ public interface FileManagerService {
     boolean renameFile(String path, String newName);
 
     boolean createDirectory(String path);
+
+    /**
+     * 提交文件批量操作（移动/复制/剪切/删除），异步执行并返回初始进度。
+     */
+    FileOperationResponse executeOperation(FileOperationRequest request);
+
+    /**
+     * 当前登录用户最近的文件操作进度列表。
+     */
+    List<FileOperationResponse> listOperations();
+
+    /**
+     * 取消仍在执行的文件操作。
+     */
+    boolean cancelOperation(String operationId);
+
+    /**
+     * 文件夹递归统计：最近修改时间、文件数量、文件夹数量。
+     */
+    FolderSummaryResponse getFolderSummary(String path);
 
     @Getter
     class RangeInfo {
