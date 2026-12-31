@@ -1129,7 +1129,7 @@ const MESSAGES = {
     "model.thinking_non_think": '非思考',
     "model.thinking_think": '思考',
     "model.thinking_none": '无',
-    "model.thinking_minimal": '微',
+    "model.thinking_minimal": '极低',
     "model.thinking_disabled": '禁用',
     "model.thinking_adaptive": '自适应',
     "model.thinking_enabled": '开启',
