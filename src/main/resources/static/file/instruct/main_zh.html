@@ -277,6 +277,8 @@
     <div class="nav-l1 expanded" onclick="toggleNav(this); scrollToSection('file-browse')"><i class="bi bi-folder2-open"></i> 文件管理 </div>
     <div class="nav-l2-group">
         <a class="nav-l2" href="#file-browse">文件浏览与搜索</a>
+        <a class="nav-l2" href="#file-batch">批量选择与文件操作</a>
+        <a class="nav-l2" href="#file-rename">文件重命名与属性</a>
         <a class="nav-l2" href="#file-upload">文件上传</a>
         <a class="nav-l2" href="#file-download">文件下载</a>
         <a class="nav-l2" href="#file-preview">文件预览</a>
@@ -299,6 +301,7 @@
     <div class="nav-l1 expanded" onclick="toggleNav(this); scrollToSection('chat-session')"><i class="bi bi-chat-dots-fill"></i> AI 聊天 </div>
     <div class="nav-l2-group">
         <a class="nav-l2" href="#chat-session">对话管理</a>
+        <a class="nav-l2" href="#chat-runtime">会话参数与快捷发送</a>
         <a class="nav-l2" href="#chat-model">模型选择</a>
         <a class="nav-l2" href="#chat-attach">附件上传</a>
         <a class="nav-l2" href="#chat-code">代码生成与查看</a>
@@ -331,6 +334,7 @@
     <h2 id="overview"><i class="bi bi-lightning-charge-fill"></i> 系统概述</h2>
     <p>本系统（混合大模型管理系统）是一套面向本地部署的大语言模型综合管理平台，集<strong>文件管理、用户权限、模型调度、AI 对话、系统监控</strong>于一体，提供安全、高效、便捷的一站式操作体验。</p>
     <p>系统基于 Java + Spring Boot 构建，前端采用 Bootstrap 5，后端通过 llama.cpp 调度本地 GGUF 格式的大语言模型，同时支持 OpenAI 兼容的远程 API 接入。其核心目标是解决本地模型部署中繁琐的路径权限管理、模型参数配置以及资源监控问题。</p>
+    <p>v1.20 起系统采用<strong>统一壳界面</strong>：左侧固定图标轨提供文件管理、AI 聊天、模型管理、定时关机、用户管理等模块入口，底部提供语言切换、主题切换、使用说明、个人设置与退出登录入口；各功能模块在右侧工作区中以 iframe 方式加载并保持状态，切换模块时不会打断正在进行的对话、上传或操作任务，同时顶部和整体布局更加紧凑统一。</p>
     <p>系统提供两个版本，版本号后缀标识如下：</p>
     <table>
         <tr><th>版本</th><th>版本号后缀</th><th>说明</th><th>包含功能</th></tr>
@@ -383,6 +387,16 @@
             <h4>智能定时重启</h4>
             <p>支持一次性与周期性（按工作日）定时关机/唤醒任务。具备任务冲突检测与到期前预警功能，适合无人值守的服务器环境。</p>
         </div>
+        <div class="feature-card">
+            <div class="fc-icon"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+            <h4>统一壳与模块保活</h4>
+            <p>左侧图标轨统一导航，各模块以 iframe 方式独立运行并保持状态，切换模块不打断当前任务；支持多主题与中英文切换。</p>
+        </div>
+        <div class="feature-card">
+            <div class="fc-icon"><i class="bi bi-folder-symlink-fill"></i></div>
+            <h4>文件批量操作与缩略图预览</h4>
+            <p>支持框选/多选、右键批量复制、移动、删除与重命名，提供进度、速度、ETA 与取消操作；默认平铺视图支持图片/视频缩略图、图标档位切换和文档预览增强。</p>
+        </div>
     </div>
 
     <h3 id="roles"><i class="bi bi-people"></i> 用户角色说明</h3>
@@ -396,12 +410,12 @@
     <!-- ==================== 登录与注册 ==================== -->
     <h2 id="login"><i class="bi bi-box-arrow-in-right"></i> 登录与注册</h2>
     <p>系统默认访问地址为 <code style="background:#eee; padding:2px 4px; border-radius:4px;">http://&lt;服务器IP&gt;:8098/command</code>。</p>
-    <img src="images/login.png" alt="登录页面">
+    <img src="images/zh/login.png" alt="登录页面">
     <p>登录页面提供简单的账号密码验证。如果账户被管理员封禁，用户可在页面下方填写申请原因提交<strong class="text-danger">解封申请</strong>，管理员在用户管理页面可一键处理。</p>
 
     <h3 id="register"><i class="bi bi-person-plus-fill"></i> 访客自助注册</h3>
     <p>当管理员在系统设置中开启"访客注册"后，登录页将显示注册链接。</p>
-    <img src="images/register.png" alt="注册页面">
+    <img src="images/zh/register.png" alt="注册页面">
     <p>注册要求：</p>
     <ul>
         <li><strong>用户名</strong>：英文字母开头，3~32 个字符</li>
@@ -411,46 +425,69 @@
 
     <!-- ==================== 文件管理 ==================== -->
     <h2 id="file-browse"><i class="bi bi-folder2-open"></i> 文件管理系统</h2>
-    <p>文件管理器是系统的核心模块，旨在提供类似本地资源管理器的操作体验，同时集成严格的权限校验。</p>
-    <img src="images/file-manager-main.png" alt="文件管理器主页面">
+    <p>文件管理器是系统的核心模块，旨在提供类似本地资源管理器的操作体验，同时集成严格的权限校验。v1.20 起文件管理器嵌入统一壳左侧图标轨，顶部保留面包屑导航、工具栏与权限设置入口。</p>
+    <img src="images/zh/file-manager-main.png" alt="文件管理器主页面">
 
     <h4 id="file-manager-details">界面功能详解</h4>
     <ul class="step-list">
-        <li><strong>根目录切换</strong><span>左侧导航栏显示可访问的根路径。对于 Linux/macOS 系统，默认显示系统根路径 ( / ) 和用户主目录 ( ~ )；对于 Windows 系统，则显示检测到的所有磁盘盘符（如 C:\, D:\）。点击可快速切换当前工作空间。</span></li>
-        <li><strong>路径导航</strong><span>顶部面包屑导航支持点击任意层级快速回溯。</span></li>
-        <li><strong>高效搜索</strong><span>支持文件名模糊匹配，可使用通配符（如 <code style="color:var(--primary)">*.py</code>）快速筛选特定类型文件。</span></li>
-        <li><strong>视图切换</strong><span>支持列表视图（显示详细属性）与平铺视图（适合图片浏览）切换。</span></li>
+        <li><strong>根目录切换</strong><span>文件管理侧栏显示可访问的根路径。对于 Linux/macOS 系统，默认显示系统根路径 ( / ) 和用户主目录 ( ~ )；对于 Windows 系统，则显示检测到的所有磁盘盘符（如 C:\, D:\）。点击可快速切换当前工作空间。</span></li>
+        <li><strong>路径导航</strong><span>顶部面包屑导航支持点击任意层级快速回溯，进入目录后可通过"返回上级"按钮回到父目录。</span></li>
+        <li><strong>高效搜索与筛选</strong><span>支持文件名模糊匹配，可使用通配符（如 <code style="color:var(--primary)">*.py</code>）快速筛选特定类型文件；工具栏提供"显示隐藏文件"开关，搜索条件会随显示状态持久化保存。</span></li>
+        <li><strong>默认平铺视图与缩略图</strong><span>v1.20 默认使用平铺视图：图片自动显示缩略图，视频自动取帧显示预览图；支持列表视图（显示大小、修改时间及下载/重命名/删除按钮）与平铺视图切换。平铺视图下按住 Ctrl 滚动鼠标滚轮可在小/中/大/特大四种图标档位之间切换。</span></li>
+        <li><strong>多维排序</strong><span>工具栏排序下拉支持按名称、类型、大小、修改时间排序，并可切换升序/降序；目录始终优先显示。排序字段、排序方向、视图模式、图标档位和最近访问目录均保存在浏览器本地存储中，刷新页面后保持上次状态。</span></li>
     </ul>
-    <img src="images/file-manager-list.png" alt="文件列表视图">
+    <img src="images/zh/file-manager-list.png" alt="文件列表视图">
+
+    <h3 id="file-batch"><i class="bi bi-check2-square"></i> 批量选择与文件操作</h3>
+    <p>v1.20 新增类似桌面资源管理器的批量选择与文件操作能力，支持鼠标单击选中、Ctrl 多选、Shift 范围选择以及按住鼠标拖动框选；选中后工具栏右上角显示已选数量提示条，右键弹出上下文菜单。</p>
+    <ul class="step-list">
+        <li><strong>右键菜单</strong><span>单选时提供打开/预览、下载、重命名（受保护路径不可用）、复制到…、移动到…、删除与属性；多选时提供批量复制到…、移动到…和批量删除。</span></li>
+        <li><strong>复制/移动</strong><span>选择目标目录后弹出确认窗口，显示目标目录、选中项列表以及文件/文件夹数量与总大小统计（选择目录时自动统计目录内容）；同名项默认跳过，执行前会校验锁与权限。</span></li>
+        <li><strong>进度与取消</strong><span>"文件操作"面板实时展示每个操作的进度百分比、已处理数量（成功/跳过/失败）、已传输字节数、速度与预计剩余时间（ETA）、当前处理路径与目标路径；运行中的操作可点击"取消操作"终止。</span></li>
+        <li><strong>完成通知</strong><span>操作完成后显示结果通知（成功、跳过、失败数量）并自动刷新当前目录；工具栏按钮上的徽标显示进行中的操作数量。</span></li>
+    </ul>
+    <img src="images/zh/file-context-menu.png" alt="文件批量选择与右键菜单">
+    <img src="images/zh/file-copy-confirm.png" alt="文件复制确认弹窗">
+    <img src="images/zh/file-operation-progress.png" alt="文件操作进度面板">
+
+    <h3 id="file-rename"><i class="bi bi-pencil-square"></i> 文件重命名与属性</h3>
+    <ul class="step-list">
+        <li><strong>文件重命名</strong><span>可通过列表视图的"重命名"按钮或右键菜单打开重命名弹窗；系统会校验名称非空、非法字符以及同级是否已存在同名项，受保护路径不允许重命名。</span></li>
+        <li><strong>属性查看</strong><span>右键选择"属性"可查看名称、完整路径、类型、文件类型、大小、MIME 类型、修改时间与解析后的权限信息；文件夹属性会异步读取目录统计（文件数、文件夹数、总大小，最多统计 10000 项）。</span></li>
+    </ul>
+    <img src="images/zh/file-rename.png" alt="文件重命名弹窗">
+    <img src="images/zh/file-properties.png" alt="文件属性弹窗">
 
     <h3 id="file-upload"><i class="bi bi-cloud-upload-fill"></i> 智能上传</h3>
-    <p>支持文件的批量上传，采用分片上传技术确保大文件传输的稳定性。</p>
-    <img src="images/file-upload.png" alt="文件上传选择器">
+    <p>支持文件的批量上传，采用分片上传技术确保大文件传输的稳定性。点击工具栏"上传"按钮打开上传弹窗，顶部显示当前目标目录。</p>
+    <img src="images/zh/file-upload.png" alt="上传文件弹窗">
     <p>上传特性：</p>
     <ul class="step-list">
-        <li><strong>拖拽支持</strong><span>直接将本地文件拖入浏览器窗口即可触发上传。</span></li>
-        <li><strong>进度追踪</strong><span>右侧任务栏实时显示每个分片的上传进度和整体百分比。</span></li>
+        <li><strong>选择与拖拽</strong><span>点击上传区域选择文件，或直接将本地文件拖入上传区域触发上传；支持多文件并发上传与同名冲突策略（跳过或覆盖）。</span></li>
+        <li><strong>进度追踪</strong><span>上传弹窗分为"In Progress（进行中）"与"Completed（已完成）"两个标签页，进行中任务实时显示文件名、大小、进度条与百分比，可随时取消；工具栏上传按钮上的徽标显示正在上传的任务数。</span></li>
+        <li><strong>完成刷新</strong><span>上传完成后自动刷新当前目录，新文件立即出现在列表中，并按修改时间等当前排序规则显示。</span></li>
     </ul>
-    <img src="images/file-upload-progress.png" alt="文件上传进度">
+    <img src="images/zh/file-upload-progress.png" alt="文件上传进度">
     <p>上传成功后，文件列表将实时更新，显示新上传的文件及其属性：</p>
-    <img src="images/file-manager-list-alt.png" alt="上传成功后的文件列表">
+    <img src="images/zh/file-manager-list-alt.png" alt="上传成功后的文件列表">
 
     <h3 id="file-download"><i class="bi bi-cloud-download-fill"></i> 灵活下载</h3>
-    <p>单个文件点击下载按钮即可直接获取。对于文件夹，系统会在后台自动将其打包为 <code style="color:var(--primary)">.zip</code> 压缩包，完成后通过下载任务列表通知用户。</p>
+    <p>单个文件点击下载按钮或右键"下载"即可直接获取。对于文件夹，系统会在后台自动将其打包为 <code style="color:var(--primary)">.zip</code> 压缩包，完成后通过"下载任务列表"通知用户；工具栏的"下载任务列表"按钮可查看打包与下载任务进度及历史记录。</p>
 
     <h3 id="file-preview"><i class="bi bi-eye-fill"></i> 多媒体预览</h3>
-    <p>系统内置高效的预览引擎，无需下载即可查看内容：</p>
+    <p>系统内置高效的预览引擎，无需下载即可查看内容；预览层右下角显示文件名与大小，左上角提供全屏与关闭按钮，图片支持左右翻页。</p>
     <table>
         <tr><th>类型</th><th>支持格式</th><th>预览特性</th></tr>
-        <tr><td><strong>图片</strong></td><td>JPG, PNG, GIF, WebP</td><td>支持全屏查看</td></tr>
-        <tr><td><strong>视频/音频</strong></td><td>MP4, WebM, MP3, WAV</td><td>支持 Range 请求，可随意拖动进度条（Seek）</td></tr>
-        <tr><td><strong>文档</strong></td><td>PDF</td><td>内置 PDF.js 阅读器，支持在线预览</td></tr>
-        <tr><td><strong>文本</strong></td><td>Java, Python, JS, HTML, JSON, YAML 等</td><td>支持常见文本内容预览</td></tr>
+        <tr><td><strong>图片</strong></td><td>JPG, PNG, GIF, WebP 等</td><td>支持全屏查看；同一目录多张图片时可使用左右按钮切换</td></tr>
+        <tr><td><strong>视频/音频</strong></td><td>MP4, WebM, MP3, WAV 等</td><td>支持 Range 请求，可随意拖动进度条（Seek）；视频预览支持浮动全屏按钮和双击画面切换全屏，避免浏览器原生视频全屏的画面异常</td></tr>
+        <tr><td><strong>PDF 文档</strong></td><td>PDF</td><td>使用浏览器内置 PDF 查看器原生工具栏（缩放、跳页、旋转、下载、打印），支持全屏预览</td></tr>
+        <tr><td><strong>文本/代码/Markdown</strong></td><td>Java, Python, JS, HTML, JSON, YAML, Markdown 等</td><td>专用文档预览面板：显示行号、自动换行开关、一键复制、全屏；Markdown 支持"渲染/源码"模式切换；大文件仅读取前 200KB 并提示截断</td></tr>
     </table>
-    <img src="images/file-preview-video.png" alt="视频文件预览">
+    <img src="images/zh/file-preview-doc.png" alt="文档预览面板">
+    <img src="images/zh/file-preview-video.png" alt="视频文件预览">
 
     <h3 id="file-delete"><i class="bi bi-trash3-fill"></i> 安全删除</h3>
-    <p>删除操作需经过二次确认。系统严格校验 <code style="color:var(--primary)">DELETE</code> 权限。对于标记为<strong class="text-danger">受保护</strong>的路径，即使是管理员也无法执行删除操作，以防止误删系统核心文件。</p>
+    <p>删除操作需经过二次确认，支持单文件删除与右键批量删除；确认弹窗会展示选中项数量、名称及目录统计，删除过程显示处理进度。系统严格校验 <code style="color:var(--primary)">DELETE</code> 权限。对于标记为<strong class="text-danger">受保护</strong>的路径，即使是管理员也无法执行删除操作，以防止误删系统核心文件。</p>
 
     <h3 id="file-create-folder"><i class="bi bi-folder-plus"></i> 新建文件夹</h3>
     <p>"新建文件夹"是文件夹特有功能。在文件管理器的工具栏中点击"新建文件夹"按钮，输入文件夹名称即可创建。该功能与文件夹的上传权限绑定，拥有当前目录上传权限即可新建文件夹。在根目录列表页面无法新建文件夹，需要进入具体的目录后才能使用此功能。</p>
@@ -481,27 +518,32 @@
         系统支持基于最终目标的权限校验。如果用户没有某个父目录的"执行"权限，但拥有其深层子文件的"读取"权限（例如，拥有 <code style="color:var(--primary)">/home/nice/good.txt</code> 的读取权限，但没有 <code style="color:var(--primary)">/home/nice</code> 的执行权限），用户仍然可以直接访问该文件。在这种情况下，用户在浏览时只能看到通往该文件的路径（例如只能看到 <code style="color:var(--primary)">/home/nice</code>），而无法看到父目录（如 <code style="color:var(--primary)">/home</code>）下的其他文件列表。</div>
 
     <h3 id="perm-path"><i class="bi bi-pencil-square"></i> 权限配置</h3>
-    <p>管理员可以通过"权限设置"为任意路径定义规则。</p>
-    <img src="images/permission-edit.png" alt="编辑路径权限">
-    <img src="images/permission-edit-file.png" alt="编辑具体文件权限">
+    <p>管理员可以通过文件管理器右上角的"权限设置"打开"权限管理"弹窗，在"路径规则"树中展开/折叠节点并点击编辑按钮打开"编辑路径权限"弹窗，或点击"选择路径"通过文件浏览器新增规则。编辑时可为读取/执行/下载/上传/删除分别选择最小角色并添加特定用户标签；路径默认继承父级规则，文件路径不显示执行和上传两项，保存时会进行级联与约束校验。</p>
+    <img src="images/zh/permission-edit.png" alt="编辑路径权限">
+    <img src="images/zh/permission-edit-file.png" alt="编辑具体文件权限">
     <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>校验约束</strong>：为了防止权限配置冲突，系统要求高权限的角色范围必须是低权限角色范围的子集（例如：允许删除的人必须同时也允许读取）。</div>
 
     <h3 id="perm-tree"><i class="bi bi-diagram-3-fill"></i> 权限树管理</h3>
-    <p>通过可视化树形结构，管理员可以直观地查看整个系统的权限分布，快速定位并修改特定子目录的权限。</p>
-    <img src="images/permission-tree.png" alt="权限树管理">
-    <img src="images/permission-tree-detail.png" alt="权限树详情视图">
+    <p>通过可视化树形结构，管理员可以直观地查看整个系统的权限分布，快速定位并修改特定子目录的权限。树节点显示展开箭头、路径名称与编辑/删除按钮，受保护路径显示盾牌图标，单独配置的叶子节点显示铅笔图标；点击"选择路径"按钮会打开路径选择弹窗，可按文件名过滤并选择要配置规则的目标路径。</p>
+    <img src="images/zh/permission-tree.png" alt="权限管理-选择路径">
+    <img src="images/zh/permission-tree-detail.png" alt="权限树详情视图">
 
     <h3 id="perm-protect"><i class="bi bi-shield-fill-check"></i> 路径保护机制</h3>
     <p>在权限编辑界面勾选"受保护"后，该路径将被锁定。受保护路径在文件管理界面会显示特殊标识，且所有删除请求将被直接拦截。</p>
 
     <!-- ==================== 用户管理 ==================== -->
     <h2 id="user-list"><i class="bi bi-people"></i> 用户管理</h2>
-    <p>提供全方位的账户生命周期管理，包括角色切换、状态控制和有效期监控。</p>
-    <img src="images/user-list.png" alt="用户管理列表">
+    <p>提供全方位的账户生命周期管理，包括角色切换、状态控制和有效期监控。页面顶部工具栏提供新增用户、设置、列显示配置、用户名/昵称搜索、角色筛选、账号状态筛选与登录状态筛选，并显示当前筛选数量与一键清除筛选按钮。</p>
+    <ul class="step-list">
+        <li><strong>表格与排序</strong><span>表格列支持点击表头排序（用户名、角色、昵称、注册时间、登录状态、账号状态、注册有效期），可通过"列显示"按钮调整显示的列。</span></li>
+        <li><strong>分页浏览</strong><span>底部显示总条数、上一页/下一页、页码跳转输入框以及每页条数选择（默认 10 条/页）。</span></li>
+        <li><strong>操作按钮</strong><span>根据用户角色与状态显示编辑、封禁/解封、删除等按钮；管理员账号仅提供编辑操作。</span></li>
+    </ul>
+    <img src="images/zh/user-list.png" alt="用户管理列表">
 
     <h3 id="user-edit"><i class="bi bi-pencil-square"></i> 账户编辑</h3>
-    <p>管理员可随时修改用户的角色（Admin/User/Guest）、昵称及密码。对于访客账号，可单独覆盖其注册有效期。</p>
-    <img src="images/user-edit.png" alt="用户编辑弹窗">
+    <p>管理员可随时修改用户的角色（Admin/User/Guest）、昵称及密码。用户名与密码字段会进行格式校验；管理员编辑时还可设置或覆盖账号的注册有效期（对于访客账号，可单独覆盖其默认有效期）。</p>
+    <img src="images/zh/user-edit.png" alt="用户编辑弹窗">
 
     <h3 id="user-status"><i class="bi bi-toggle-on"></i> 状态控制</h3>
     <p>支持一键封禁/解封。被封禁用户在尝试登录时会触发解封申请流程，管理员在用户列表页可实时收到申请提醒并进行处理。</p>
@@ -511,16 +553,26 @@
 
     <!-- ==================== AI 聊天 ==================== -->
     <h2 id="chat-session"><i class="bi bi-chat-dots-fill"></i> AI 智能对话</h2>
-    <p>集成多种本地与远程大模型，提供生产级别的对话体验。</p>
-    <img src="images/chat-main.png" alt="聊天主界面">
+    <p>集成多种本地与远程大模型，提供生产级别的对话体验。聊天页嵌入统一壳工作区，左侧会话列表可折叠，顶部提供模型选择、上下文占用与生成速度等信息。</p>
+    <img src="images/zh/chat-main.png" alt="聊天主界面">
     <p>AI 聊天页面提供完整的对话管理能力：</p>
     <ul class="step-list">
-        <li><strong>新建对话</strong><span>点击左侧"新建对话"按钮开始新的会话</span></li>
-        <li><strong>加载历史</strong><span>点击左侧会话列表中的任一会话即可加载历史消息</span></li>
-        <li><strong>删除会话</strong><span>右键或长按会话条目可删除</span></li>
-        <li><strong>重命名</strong><span>可自定义会话名称</span></li>
-        <li><strong>置顶会话</strong><span>将常用会话置顶，方便快速访问</span></li>
+        <li><strong>新建对话</strong><span>点击左侧"新建对话"按钮或输入框下方的新建按钮开始新的会话</span></li>
+        <li><strong>加载历史</strong><span>点击左侧会话列表中的任一会话即可加载历史消息，长会话支持滚动加载更早的消息</span></li>
+        <li><strong>会话操作</strong><span>会话条目悬浮时显示操作按钮，支持置顶/取消置顶、重命名与删除会话</span></li>
+        <li><strong>置顶会话</strong><span>置顶会话显示在侧栏顶部的 Pinned 区域，支持展开全部置顶与加载更多</span></li>
+        <li><strong>思考过程</strong><span>支持思考能力的模型会在助手回复上方显示"思考过程"面板与耗时，点击标题可展开或折叠查看推理内容</span></li>
     </ul>
+
+    <h3 id="chat-runtime"><i class="bi bi-sliders"></i> 会话参数与快捷发送</h3>
+    <p>聊天页右上角提供系统配置（齿轮）、个人设置（人像齿轮）和会话参数侧栏（滑块）按钮。点击滑块按钮可展开右侧"会话参数"侧栏，调整当前会话的系统提示词、Temperature、Top P、Max Tokens、Presence Penalty 与 Frequency Penalty，并可一键恢复默认值；会话参数作为当前会话的运行时配置保存，不会影响其他会话。</p>
+    <ul class="step-list">
+        <li><strong>发送快捷键</strong><span>v1.20 默认使用 Enter 发送消息，可在个人设置中切换为 Ctrl+Enter 发送；使用 Ctrl+Enter 作为发送键时，Enter 用于输入换行。</span></li>
+        <li><strong>思考档位选择</strong><span>输入框下方显示当前模型支持的思考档位下拉框，可在对话过程中随时切换思考强度或关闭思考（如 off / no_think / low / high 等）。</span></li>
+    </ul>
+
+    <h3 id="chat-model"><i class="bi bi-cpu"></i> 模型选择</h3>
+    <p>顶部模型下拉框列出当前账号可见的本地 llama.cpp 模型与 OpenAPI 接入模型，模型名称右侧会显示多模态等能力标签；切换模型仅对当前会话生效。模型可见范围与功能定义可在管理员的"系统配置 → 模型配置"中维护。</p>
 
     <h3 id="chat-attach"><i class="bi bi-paperclip"></i> 附件上传</h3>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>多模态能力说明</strong>：当前版本多模态能力<strong>仅支持图片</strong>，不支持音频和视频输入。</div>
@@ -528,62 +580,67 @@
     <ul class="step-list">
         <li><strong>图片上传</strong><span>支持直接上传截图或图片文件，AI 可识别图片中的文字内容（OCR）。</span></li>
         <li><strong>文本文件上传</strong><span>支持上传常见文本格式文件（如 .txt, .java, .py, .js 等），系统自动提取文本内容供 AI 分析。</span></li>
-        <li><strong>文件夹上传</strong><span>支持将整个文件夹上传。若当前模型支持图片输入，上传的文件夹将包含图片文件；否则仅包含纯文本文件。</span></li>
+        <li><strong>文件夹上传</strong><span>支持将整个文件夹上传。选择文件夹后会弹出文件选择弹窗：顶部可按文件类型筛选（支持类型搜索、全选/取消全部类型），下方以树形结构展示目录与文件并支持全选/取消全选、展开/折叠全部节点；点击确认上传将批量提交选中的文件。若当前模型支持图片输入，上传的文件夹将包含图片文件；否则仅包含纯文本文件。</span></li>
         <li><strong>粘贴文件路径</strong><span>在输入框中粘贴文件路径，系统会自动识别并上传对应文件。</span></li>
         <li><strong>复制文件粘贴</strong><span>在文件管理器或 IDE 中复制图片或文本文件后，直接在聊天输入框粘贴即可上传，支持批量复制粘贴。</span></li>
     </ul>
-    <img src="images/chat-attachment.png" alt="附件上传菜单">
-    <img src="images/chat-image-ocr.png" alt="图片 OCR 识别">
-    <img src="images/chat-bulk-upload.png" alt="批量文件上传">
-    <img src="images/chat-project-analysis.png" alt="项目代码分析">
+    <img src="images/zh/chat-attachment.png" alt="附件上传菜单">
+    <img src="images/zh/chat-image-ocr.png" alt="图片内容识别">
+    <img src="images/zh/chat-bulk-upload.png" alt="批量文件上传">
+    <img src="images/zh/chat-project-analysis.png" alt="项目代码分析">
 
     <h3 id="chat-code"><i class="bi bi-code-slash"></i> 开发者友好</h3>
-    <p>AI 生成的代码块支持一键复制以及直接保存为本地文件。对于长代码，支持折叠显示以优化阅读体验。</p>
-    <img src="images/chat-code-gen.png" alt="代码生成详情">
+    <p>AI 生成的代码块顶部显示语言与行数，正文自带行号，并提供<strong>复制</strong>、<strong>保存</strong>、<strong>展开/折叠</strong>与<strong>预览</strong>按钮；对于长代码支持折叠显示以优化阅读体验，展开后可滚动查看完整内容。</p>
+    <img src="images/zh/chat-code-gen.png" alt="代码生成详情">
 
     <h3 id="chat-config"><i class="bi bi-gear"></i> 系统级对话配置</h3>
-    <p>管理员可对对话体验进行深度定制：</p>
+    <p>管理员点击聊天页右上角齿轮按钮打开"系统配置"弹窗，弹窗包含 OpenAPI 配置、模型配置与会话设置三个标签页，可对对话体验进行深度定制：</p>
     <ul class="step-list">
-        <li><strong>OpenAPI 接入</strong><span>配置外部 API 端点和 Key，扩展模型库。</span></li>
+        <li><strong>OpenAPI 接入</strong><span>配置外部 API 端点和 Key，扩展模型库；支持在编辑弹窗中测试连接并查看可用模型列表。</span></li>
         <li><strong>模型功能定义</strong><span>通过精确匹配或正则表达式匹配模型名称，定义多模态功能、思考模式与可见范围，并可覆盖自动检测出的模型配置（详见下方"模型功能定义与思考模式配置"）。</span></li>
-        <li><strong>配额管理</strong><span>按角色限制附件大小、最大消息数等，防止资源滥用。</span></li>
+        <li><strong>配额管理</strong><span>按角色（Guest/User/Admin）限制附件大小、最大附件数量、文本附件大小与数量、最大消息数以及置顶会话数量上限，防止资源滥用。</span></li>
     </ul>
-    <img src="images/chat-system-config.png" alt="系统配置总览">
-    <img src="images/chat-api-config.png" alt="编辑 API 配置">
-    <img src="images/chat-model-func-config.png" alt="模型功能配置">
-    <img src="images/chat-session-settings.png" alt="会话设置">
-    <img src="images/chat-personal-config.png" alt="个人设置">
+    <img src="images/zh/chat-system-config.png" alt="系统配置总览">
+    <img src="images/zh/chat-api-config.png" alt="编辑 API 配置">
+    <img src="images/zh/chat-model-func-config.png" alt="模型功能配置">
+    <img src="images/zh/chat-session-settings.png" alt="会话设置">
+
+    <h3 id="chat-personal"><i class="bi bi-person-gear"></i> 个人设置</h3>
+    <p>点击聊天页右上角人像齿轮按钮打开个人设置弹窗，可配置会话保留天数、发送快捷键（Ctrl+Enter 或 Enter）、是否在历史消息中附带思考内容（Attach Reasoning Content），以及个人默认系统提示词（对话级系统提示词会覆盖该设置）。</p>
+    <img src="images/zh/chat-personal-config.png" alt="个人设置">
 
     <h3 id="model-thinking"><i class="bi bi-lightbulb-fill"></i> 模型功能定义与思考模式配置</h3>
     <p>模型功能定义用于为匹配特定名称的模型定义多模态功能（图片/视频/音频）、思考模式与可见范围，支持精确匹配和正则表达式匹配。对于支持"深度思考"（推理）能力的模型，可在此灵活配置思考模式；通过<strong>覆盖自动检测</strong>选项，还可强制以本条配置覆盖系统自动检测出的模型配置（详见下文）。</p>
 
     <h4>GGUF 元数据自动检测</h4>
     <p>启动本地 GGUF 模型时，系统会自动解析模型的 <code style="color:var(--primary)">tokenizer.chat_template</code> 元数据，检测思考相关参数。如果聊天模板中包含 <code style="color:var(--primary)">thinking_mode</code>、<code style="color:var(--primary)">enable_thinking</code>、<code style="color:var(--primary)">thinking</code> 或 <code style="color:var(--primary)">reasoning_effort</code> 等关键词，系统将自动填充思考模式配置，无需手动设置。</p>
-    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>自动检测逻辑</strong>：系统扫描 GGUF 文件的聊天模板，识别已知的参数关键词和思考等级值（如 <code>thinking_mode</code> 的三态值 <code>disabled</code> / <code>adaptive</code> / <code>enabled</code>，以及 <code>reasoning_effort</code> 的等级值 <code>no_think</code>、<code>low</code>、<code>high</code>、<code>max</code> 等）。检测优先级：<code>thinking_mode</code> > 其他参数组合。根据检测到的参数，自动确定适用的思考模式和可用等级。</div>
+    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>自动检测逻辑</strong>：系统扫描 GGUF 文件的聊天模板，识别已知的参数关键词和思考等级值（如 <code>thinking_mode</code> 的三态值 <code>disabled</code> / <code>adaptive</code> / <code>enabled</code>，以及 <code>reasoning_effort</code> 的等级值 <code>off</code>、<code>no_think</code>、<code>none</code>、<code>minimal</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code> 等）。检测优先级：<code>thinking_mode</code> > 其他参数组合。根据检测到的参数，自动确定适用的思考模式和可用等级。</div>
 
     <h4>思考模式类型</h4>
     <p>系统支持四种思考模式，分别适用于不同能力的模型：</p>
     <table>
         <tr><th>模式</th><th>使用参数</th><th>说明</th><th>适用模型</th></tr>
         <tr><td><strong>单独思考模式</strong></td><td><code>enable_thinking</code> / <code>thinking</code></td><td>使用单个布尔参数（<code>enable_thinking</code> 或 <code>thinking</code>）控制思考的开关（<code>true</code> / <code>false</code>），只有开关没有强度档。</td><td>聊天模板使用布尔思考参数的模型，如 Qwen3.5、Qwen3.6 系列</td></tr>
-        <tr><td><strong>多阶段思考模式</strong></td><td><code>reasoning_effort</code></td><td>使用 <code>reasoning_effort</code> 同时控制思考的开关和强度。参数值范围包含关闭档（<code>no_think</code>）和强度档（<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>），需至少勾选一个强度档。</td><td>使用 <code>reasoning_effort</code> 控制思考的模型，如 hy3 系列</td></tr>
-        <tr><td><strong>混合模式</strong></td><td><code>enable_thinking</code> / <code>thinking</code> + <code>reasoning_effort</code></td><td>同时使用两个参数：布尔型参数（<code>enable_thinking</code> 或 <code>thinking</code>）控制开关状态，<code>reasoning_effort</code> 控制思考强度。选择关闭档时仅发送布尔参数，选择强度档时同时发送两个参数。</td><td>需要分离开关和强度控制的模型，如 Qwen3.8 系列、DeepSeek V4 Flash</td></tr>
+        <tr><td><strong>多阶段思考模式</strong></td><td><code>reasoning_effort</code></td><td>使用 <code>reasoning_effort</code> 同时控制思考的开关和强度。参数值范围包含关闭档（<code>off</code>、<code>no_think</code>、<code>none</code> 等）和强度档（<code>minimal</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>），需至少勾选一个强度档。</td><td>使用 <code>reasoning_effort</code> 控制思考的模型，如 hy3 系列</td></tr>
+        <tr><td><strong>混合模式</strong></td><td><code>enable_thinking</code> / <code>thinking</code> + <code>reasoning_effort</code></td><td>同时使用两个参数：布尔型参数（<code>enable_thinking</code> 或 <code>thinking</code>）控制开关状态，<code>reasoning_effort</code> 控制思考强度。选择关闭档时发送布尔参数关闭值，并按模型档位表附带首个关闭档（若模板定义了关闭档）；选择强度档时同时发送两个参数。</td><td>需要分离开关和强度控制的模型，如 Qwen3.8 系列、Qwen4 系列、DeepSeek V4 Flash</td></tr>
         <tr><td><strong>思考模式</strong>（<code>thinking_mode</code>）</td><td><code>thinking_mode</code></td><td>使用单个参数控制思考模式，支持三态值：<code>disabled</code>（关闭思考）、<code>adaptive</code>（自适应，由模型决定是否思考）和 <code>enabled</code>（强制开启思考）。此模式在 GGUF 元数据中具有最高检测优先级。</td><td>原生支持 thinking_mode 参数的模型，如 MiniMax M3</td></tr>
     </table>
     <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>默认等级差异</strong>：<code>thinking_mode</code> 模式的默认选取逻辑与其他模式不同。模型启动配置页面中，<code>thinking_mode</code> 默认取最高等级（如 <code>enabled</code>），确保模型启动时思考能力最大化；而聊天页面中默认取最低等级（如 <code>disabled</code>），兼顾日常聊天的响应速度。</div>
+    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>混合模式下拉说明</strong>：v1.20 支持 <code>off</code> 等关闭档并优化了混合模式下拉。当模型使用布尔开关提供"关闭"入口时，聊天页和模型启动配置的思考档位下拉会过滤掉 <code>off</code>/<code>no_think</code>/<code>none</code>/<code>disabled</code> 等重复关闭档，避免出现两个等价的"关闭"选项；纯档位模型（无布尔开关）仍保留关闭档作为关闭思考的唯一入口。</div>
 
     <h4>思考等级</h4>
     <p>思考等级决定了模型推理过程的强度，从低到高可选等级如下：</p>
     <table>
         <tr><th>等级</th><th>标识值</th><th>说明</th></tr>
-        <tr><td><strong>关闭</strong></td><td><code>no_think</code> / <code>false</code></td><td>关闭思考，模型直接回复，不输出推理过程（响应最快）</td></tr>
-        <tr><td><strong>低</strong></td><td><code>low</code></td><td>最少推理，适合简单问题</td></tr>
+        <tr><td><strong>关闭</strong></td><td><code>off</code> / <code>no_think</code> / <code>none</code> / <code>false</code> / <code>disabled</code></td><td>关闭思考，模型直接回复，不输出推理过程（响应最快）</td></tr>
+        <tr><td><strong>极低</strong></td><td><code>minimal</code></td><td>最少推理档位，适合非常简单的任务</td></tr>
+        <tr><td><strong>低</strong></td><td><code>low</code></td><td>较少推理，适合简单问题</td></tr>
         <tr><td><strong>中</strong></td><td><code>medium</code></td><td>适度推理，速度与质量平衡</td></tr>
         <tr><td><strong>高</strong></td><td><code>high</code></td><td>深度推理，适合复杂问题求解</td></tr>
         <tr><td><strong>极高</strong></td><td><code>xhigh</code></td><td>非常深度推理，适合高复杂度任务</td></tr>
         <tr><td><strong>最大</strong></td><td><code>max</code></td><td>最大推理强度，响应时间最长</td></tr>
     </table>
-    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>配置规则</strong>：思考等级<strong>至少选择一个强度档</strong>，关闭档（<code>no_think</code>/<code>false</code>/<code>disabled</code>）不再强制要求（部分模型不提供非思考模式）。其中 <code>thinking_mode</code> 模式的强度档为 <code>adaptive</code>/<code>enabled</code>（<code>disabled</code> 可选）；混合模式的开关状态由布尔参数控制，只需配置强度档。</div>
+    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>配置规则</strong>：思考等级<strong>至少选择一个强度档</strong>，关闭档（<code>off</code>/<code>no_think</code>/<code>none</code>/<code>false</code>/<code>disabled</code>）不再强制要求（部分模型不提供非思考模式）。其中 <code>thinking_mode</code> 模式的强度档为 <code>adaptive</code>/<code>enabled</code>（<code>disabled</code> 可选）；混合模式的开关状态由布尔参数控制，只需配置强度档。</div>
 
     <h4>参数映射</h4>
     <p>系统将思考模式配置转换为 <code style="color:var(--primary)">--chat-template-kwargs</code> 参数传递给 llama.cpp。以下表格展示了不同模式下的实际参数映射：</p>
@@ -591,9 +648,9 @@
         <tr><th>模式</th><th>选择等级</th><th>发送参数</th></tr>
         <tr><td rowspan="2"><strong>单独模式</strong></td><td>关闭（<code>false</code>）</td><td><code>enable_thinking=false</code>（或 <code>thinking=false</code>）</td></tr>
         <tr><td>开启（<code>true</code>）</td><td><code>enable_thinking=true</code>（或 <code>thinking=true</code>）</td></tr>
-        <tr><td rowspan="2"><strong>多阶段模式</strong></td><td>关闭档（<code>no_think</code>）</td><td><code>reasoning_effort="no_think"</code></td></tr>
+        <tr><td rowspan="2"><strong>多阶段模式</strong></td><td>关闭档（<code>off</code> / <code>no_think</code>）</td><td><code>reasoning_effort="off"</code> 或 <code>reasoning_effort="no_think"</code>（按模板检测到并选择的关闭档）</td></tr>
         <tr><td>强度档（<code>high</code>）</td><td><code>reasoning_effort="high"</code></td></tr>
-        <tr><td rowspan="2"><strong>混合模式</strong></td><td>关闭档（<code>no_think</code>）</td><td><code>enable_thinking=false</code></td></tr>
+        <tr><td rowspan="2"><strong>混合模式</strong></td><td>关闭档（<code>no_think</code> / <code>off</code> 或布尔关闭）</td><td><code>enable_thinking=false</code> + <code>reasoning_effort="&lt;首个关闭档，如 off / no_think&gt;"</code>（模板提供关闭档时同时下发）</td></tr>
         <tr><td>强度档（<code>high</code>）</td><td><code>enable_thinking=true</code> + <code>reasoning_effort="high"</code></td></tr>
         <tr><td rowspan="3"><strong>思考模式</strong>（<code>thinking_mode</code>）</td><td><code>disabled</code></td><td><code>thinking_mode="disabled"</code></td></tr>
         <tr><td><code>adaptive</code></td><td><code>thinking_mode="adaptive"</code></td></tr>
@@ -612,10 +669,16 @@
 
     <!-- ==================== 模型管理 ==================== -->
     <h2 id="model-list"><i class="bi bi-cpu"></i> 模型管理</h2>
-    <p>提供对本地 GGUF 模型的全生命周期管理，从扫描、配置到运行监控。</p>
-    <img src="images/model-list-overview.png" alt="模型列表总览">
+    <p>提供对本地 GGUF 模型的全生命周期管理，从扫描、配置到运行监控。模型管理页面顶部以横向标签页组织：模型管理 / GPU 概览 / 内存概览 / 设置。模型管理工具栏提供导出配置、导入配置、停止所有模型、模型命名与分片合并和刷新按钮，并显示最后更新时间；概览卡片显示运行中与总模型数量。</p>
+    <ul class="step-list">
+        <li><strong>模型卡片</strong><span>按运行状态排序（运行中、启动中、启动失败、初始化），卡片显示模型名、启动框架标签（如 LLAMACPP）、多模态标签（具备 mmproj 时）、模型大小、量化等级、最大上下文与模型层数；元数据缺失的文件会显示 Invalid GGUF 提示。</span></li>
+        <li><strong>运行状态</strong><span>运行中的模型显示绿色边框与 Running 状态，可直接点击 Stop 停止；已保存启动参数的模型提供 Last successful launch parameters 按钮查看运行参数；其他模型可点击 Configure and Launch 打开启动配置弹窗。</span></li>
+        <li><strong>配置导出与导入</strong><span>导出配置会预览当前已保存的启动配置 JSON 并可下载；导入配置支持选择 JSON 文件，预览新配置与将覆盖的项后确认导入或跳过。</span></li>
+        <li><strong>停止所有模型</strong><span>一键停止所有运行中或启动中的模型。</span></li>
+    </ul>
+    <img src="images/zh/model-list-overview.png" alt="模型列表总览">
     <p>运行中的模型将显示为绿色状态，管理员可随时停止运行中的模型：</p>
-    <img src="images/model-running-active.png" alt="模型运行中状态">
+    <img src="images/zh/model-running-active.png" alt="模型运行中状态">
 
     <h3 id="model-llama-guide"><i class="bi bi-book"></i> llama.cpp 使用指南</h3>
     <p>系统深度集成 llama.cpp，支持 GGUF 格式模型的本地推理。以下是模型文件组织、命名规范和相关功能的详细说明。</p>
@@ -681,11 +744,11 @@
     <div class="tip-box"><i class="bi bi-info-circle-fill"></i> 启动模型时在「预测推理」中选择 MTP 类型即可启用 MTP 加速：主模型文件内置 MTP 层时直接生效，无需任何额外配置；否则系统会自动从 mtp/ 子目录探测并加载对应的 draft 模型。DFlash/DSpark 类型需手动指定独立的 draft 模型文件路径。</div>
 
     <h4>GGUF 分片合并</h4>
-    <p>大模型下载后可能被拆分为多个分片文件（如 <code>model-00001-of-00002.gguf</code>）。系统提供自动识别和一键合并功能：</p>
+    <p>大模型下载后可能被拆分为多个分片文件（如 <code>model-00001-of-00002.gguf</code>）。v1.20 的"模型命名与分片合并"弹窗会先展示 llama.cpp 命名规范说明，再按分片文件与命名不规范文件分组展示检测结果：</p>
     <ul class="step-list">
-        <li><strong>自动检测</strong><span>点击"模型命名与分片合并"按钮，系统自动扫描模型目录中的分片文件</span></li>
-        <li><strong>一键合并</strong><span>点击"一键重命名"按钮，系统将自动合并分片并删除原始分片文件</span></li>
-        <li><strong>命名规范</strong><span>合并后的文件自动重命名为 <code>模型名_量化类型.gguf</code> 格式</span></li>
+        <li><strong>自动检测</strong><span>点击"模型命名与分片合并"按钮，系统自动扫描模型目录中的分片文件与命名不规范文件；弹窗顶部显示待处理文件数量。</span></li>
+        <li><strong>分片合并</strong><span>在分片卡片中确认目标文件名（<code>基础名_量化类型.gguf</code>）后点击"合并分片"按钮，系统启动后台合并并显示进度条、已合并大小/总大小与 Merging... 状态；合并完成后自动重命名并删除原始分片文件。</span></li>
+        <li><strong>命名转换与一键处理</strong><span>命名不规范文件卡片可确认或编辑基础名与量化类型后点击"命名转换"；底部"一键处理"按钮会批量处理所有待处理项。全部符合规范时弹窗显示"所有模型文件名均符合命名规范"。</span></li>
     </ul>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>注意</strong>：合并操作将删除原始分片文件，请确保已做好备份。</div>
 
@@ -766,20 +829,21 @@
         <tr><td><strong>MOE 层数</strong></td><td><code>--n-cpu-moe</code></td><td>指定 CPU 加载的 MOE（Mixture of Experts）专家层数。适用于 MoE 架构模型（如 Mixtral），控制专家路由的计算方式。</td></tr>
     </table>
     <div class="main-gpu-box"><i class="bi bi-star-fill"></i> <strong>主 GPU 说明</strong>：设置主 GPU 后，系统会将其移动到 <code>CUDA_VISIBLE_DEVICES</code> 的第一位，使 llama.cpp 自然以该显卡作为主卡（逻辑设备 0），无需额外的 <code>-mg</code> 参数。<br><strong>张量分割（Tensor Split）</strong>：显存分配会按重排后的物理显卡顺序依次对应，无需手动调整顺序，避免显存分配错位。</div>
-    <img src="images/model-config-form.png" alt="模型配置表单">
-    <img src="images/model-launch-config.png" alt="启动参数实时调整">
-    <img src="images/model-config-gpu.png" alt="GPU 配置">
+    <p>v1.20 的启动配置弹窗将基础参数与"高级配置"折叠区分离：基础区包含模型名称、启动方式（LLAMACPP / IK_LLAMACPP）、Jinja 模板、张量并行、预测推理（MTP/DFlash/DSpark、draft-ngl 与 Draft 模型路径校验）、上下文长度、KV Cache 类型、加载模式/懒加载组合约束、并行任务数、GPU 层数与实时 GPU 列表（显示每张卡的型号、显存占用与使用率）、主 GPU、张量分割与 API Key 等；点击"高级配置"展开采样参数（温度、Top K、Top P、Min P、重复惩罚等）、批处理/线程与缓存/检查点设置。Draft 模型路径会实时校验是否存在。</p>
+    <img src="images/zh/model-config-form.png" alt="模型配置表单">
+    <img src="images/zh/model-launch-config.png" alt="高级配置-采样与批处理参数">
+    <img src="images/zh/model-config-gpu.png" alt="GPU 与推理配置">
 
 
     <h3 id="model-gpu"><i class="bi bi-gpu-card"></i> GPU 监控</h3>
     <p>内置 GPU 监控面板，每 10 秒同步一次数据，记录最近 60 个样本的趋势图。</p>
-    <img src="images/model-gpu-overview.png" alt="GPU 监控概览">
+    <img src="images/zh/model-gpu-overview.png" alt="GPU 监控概览">
     <div class="tip-box"><i class="bi bi-info-circle-fill"></i> 监控数据基于 <code style="color:var(--primary)">nvidia-smi</code> 实时解析，可直观查看每张显卡类型和显存占用情况。</div>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>macOS 不支持 GPU 监控</strong>：GPU 监控依赖 <code style="color:var(--primary)">nvidia-smi</code> 工具，该工具仅适用于 NVIDIA 显卡。macOS 系统使用 Apple Silicon (M 系列) 或集成显卡，不提供类似 NVIDIA 的独立 GPU 监控接口，因此 macOS 下不提供 GPU 监控面板。</div>
 
     <h3 id="model-mem"><i class="bi bi-memory"></i> 内存监控</h3>
     <p>内存监控面板展示系统内存使用情况：</p>
-    <img src="images/model-mem.png" alt="内存监控面板">
+    <img src="images/zh/model-mem.png" alt="内存监控面板">
     <ul class="step-list">
         <li><strong>概览卡片</strong><span>实时显示总内存、已用内存、可用内存及整体使用率百分比。</span></li>
         <li><strong>趋势图表</strong><span>绘制近 3 分钟的内存使用波动曲线，帮助分析模型加载时的内存峰值。</span></li>
@@ -787,37 +851,39 @@
     </ul>
 
     <h3 id="model-merge"><i class="bi bi-puzzle-fill"></i> 模型文件维护</h3>
-    <p>针对大模型分片文件，提供自动化处理工具：</p>
+    <p>针对大模型分片文件与不规范命名，提供自动化处理工具：</p>
     <ul class="step-list">
-        <li><strong>自动合并</strong><span>识别 <code style="color:var(--primary)">model-00001-of-00002.gguf</code> 等分片并一键合并为单文件。</span></li>
-        <li><strong>规范化重命名</strong><span>将杂乱的文件名统一为 <code style="color:var(--primary)">模型名_量化类型.gguf</code> 格式。</span></li>
+        <li><strong>命名规范检查</strong><span>扫描规则与 llama.cpp 命名规范一致：主模型文件需为 <code style="color:var(--primary)">模型名_量化类型.gguf</code>，mmproj 与 mtp 文件遵循对应前缀与精度匹配规则。</span></li>
+        <li><strong>自动合并</strong><span>识别 <code style="color:var(--primary)">model-00001-of-00002.gguf</code> 等分片，展示原始分片列表、目标文件与合并进度，合并完成后删除原始分片。</span></li>
+        <li><strong>规范化重命名</strong><span>将杂乱文件名统一为 <code style="color:var(--primary)">模型名_量化类型.gguf</code> 格式，支持自动匹配量化类型或手动编辑基础名与量化类型。</span></li>
+        <li><strong>结果反馈</strong><span>合并/重命名完成后自动刷新模型列表；扫描无待处理项时显示"所有模型文件名均符合命名规范"。</span></li>
     </ul>
-    <img src="images/model-naming-merge.png" alt="模型命名与分片合并">
-    <img src="images/model-merge-process.png" alt="合并过程">
-    <img src="images/model-merge-success.png" alt="合并成功">
+    <img src="images/zh/model-naming-merge.png" alt="模型命名与分片合并">
+    <img src="images/zh/model-merge-process.png" alt="合并过程">
+    <img src="images/zh/model-merge-success.png" alt="合并成功">
 
     <h3 id="model-setting"><i class="bi bi-gear"></i> 底层环境设置</h3>
-    <p>配置 llama.cpp 执行路径和模型存放根目录。</p>
-    <img src="images/model-setting-detailed.png" alt="系统设置-详细">
-    <img src="images/model-setting-path.png" alt="路径配置详情">
+    <p>模型管理顶部"设置"标签页包含两个子标签：<strong>General（常规）</strong>用于配置 NVIDIA-SMI 路径（Linux）与系统关机/重启使用的当前系统密码；<strong>Llama Config（llama.cpp 路径）</strong>用于配置模型存放目录、llama.cpp 执行目录与 ik_llama.cpp 执行目录。输入路径后会显示校验状态（√），可通过 Browse 浏览选择目录或文件，点击 Save 保存。</p>
+    <img src="images/zh/model-setting-detailed.png" alt="常规设置">
+    <img src="images/zh/model-setting-path.png" alt="路径配置详情">
 
     <!-- ==================== 定时关机 ==================== -->
     <h2 id="reboot-add"><i class="bi bi-power"></i> 定时重启管理</h2>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>兼容性说明</strong>：定时关机/重启功能依赖于底层操作系统的指令集及硬件支持，并非所有机型均能正常运行。当前测试系统情况：双路 X99 (Ubuntu 22.04, E5-2696 v4) 和 Mac M1 Pro 关机/重启均正常；Windows 10 64位 (z690 主板, i7-13700K) 关机功能正常，但自动唤醒重启受主板 BIOS 限制，自测无法唤醒。</div>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>macOS 重启特别说明</strong>：macOS 系统执行定时重启时，<strong>必须连接电源适配器</strong>。未连接电源的情况下，系统可能拒绝执行重启操作或重启后无法正常唤醒，请确保设备处于供电状态。</div>
-    <p>为降低能耗和维护系统稳定性，提供灵活的定时开关机方案。</p>
-    <img src="images/reboot-add-detailed.png" alt="添加定时任务-详细">
+    <p>为降低能耗和维护系统稳定性，提供灵活的定时开关机方案。通过统一壳左侧的电源图标进入定时关机页面，页面包含"Add Task"表单与"Task List"任务列表。</p>
+    <img src="images/zh/reboot-add-detailed.png" alt="添加定时任务-详细">
 
     <h3 id="reboot-manage"><i class="bi bi-list-check"></i> 任务调度与预警</h3>
-    <p>支持两种任务模式：</p>
+    <p>Add Task 表单包含关机时间（Shutdown Time）、唤醒时间（Wake Time）与周期性任务开关（Recurring Task）；勾选周期性任务后可选择每周执行的工作日（周一至周日），唤醒时间需晚于关机时间至少 5 分钟。支持两种任务模式：</p>
     <table>
         <tr><th>模式</th><th>特点</th><th>适用场景</th></tr>
         <tr><td><strong>一次性任务</strong></td><td>执行一次后自动删除</td><td>临时维护、单次实验</td></tr>
         <tr><td><strong>周期性任务</strong></td><td>可指定工作日，到期后自动计算下一周期</td><td>每日定时关机/唤醒</td></tr>
     </table>
-    <p><strong>任务管理</strong>：管理员可查看所有已创建的任务，包括执行时间、状态（待执行/执行中/已过期）以及实时倒计时。支持对任务进行删除或推迟执行（Postpone）。</p>
-    <p><strong>预警机制</strong>：当任务距离执行时间不足 10 分钟时，系统会在页面顶部弹出倒计时警告卡片。</p>
-    <img src="images/reboot-warning.png" alt="重启预警提示">
+    <p><strong>任务管理</strong>：管理员可查看所有已创建的任务，包括关机时间、唤醒时间、类型（One-time/Recurring）、重复工作日以及操作按钮。一次性任务支持删除，周期性任务支持推迟执行（Postpone）与删除；任务临近执行时任务列表会显示即将执行提示与取消按钮。</p>
+    <p><strong>预警机制</strong>：当任务距离执行时间不足 10 分钟时，系统会在页面顶部显示红色倒计时警告卡片（分钟/秒），并列出示关机时间、唤醒时间与任务类型，任务列表同时显示"Detected upcoming task"提示。</p>
+    <img src="images/zh/reboot-warning.png" alt="重启预警提示">
 
     <!-- ==================== 页脚 ==================== -->
     <div style="margin-top:60px; padding-top:24px; border-top:1px solid var(--border); text-align:center; color:var(--text-muted); font-size:13px;">

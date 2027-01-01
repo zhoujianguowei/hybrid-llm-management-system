@@ -277,6 +277,8 @@
     <div class="nav-l1 expanded" onclick="toggleNav(this); scrollToSection('file-browse')"><i class="bi bi-folder2-open"></i> File Management </div>
     <div class="nav-l2-group">
         <a class="nav-l2" href="#file-browse">File Browsing & Search</a>
+        <a class="nav-l2" href="#file-batch">Batch Selection & File Operations</a>
+        <a class="nav-l2" href="#file-rename">Rename & Properties</a>
         <a class="nav-l2" href="#file-upload">File Upload</a>
         <a class="nav-l2" href="#file-download">File Download</a>
         <a class="nav-l2" href="#file-preview">File Preview</a>
@@ -299,6 +301,7 @@
     <div class="nav-l1 expanded" onclick="toggleNav(this); scrollToSection('chat-session')"><i class="bi bi-chat-dots-fill"></i> AI Chat </div>
     <div class="nav-l2-group">
         <a class="nav-l2" href="#chat-session">Conversation Management</a>
+        <a class="nav-l2" href="#chat-runtime">Runtime Parameters & Shortcuts</a>
         <a class="nav-l2" href="#chat-model">Model Selection</a>
         <a class="nav-l2" href="#chat-attach">Attachment Upload</a>
         <a class="nav-l2" href="#chat-code">Code Generation & Viewing</a>
@@ -331,6 +334,7 @@
     <h2 id="overview"><i class="bi bi-lightning-charge-fill"></i> System Overview</h2>
     <p>This system (Hybrid LLM Management System) is a comprehensive management platform for locally deployed large language models, integrating <strong>file management, user permissions, model scheduling, AI conversation, and system monitoring</strong> into one secure, efficient, and convenient all-in-one experience.</p>
     <p>Built on Java + Spring Boot, the frontend uses Bootstrap 5, and the backend schedules local GGUF-format large language models through llama.cpp, while also supporting OpenAI-compatible remote API integration. Its core objective is to address the cumbersome path permission management, model parameter configuration, and resource monitoring challenges in local model deployment.</p>
+    <p>Starting from v1.20, the system adopts a <strong>unified shell interface</strong>: a fixed icon rail on the left provides entries for File Management, AI Chat, Model Management, Scheduled Reboot, User Management, etc., while the bottom provides language switch, theme switch, user guide, personal settings, and logout. Each module is loaded as an iframe in the right workspace and keeps its state, so switching modules does not interrupt ongoing chats, uploads, or operations. The overall header and layout are more compact and consistent.</p>
     <p>The system is available in two editions, identified by the following version suffixes:</p>
     <table>
         <tr><th>Edition</th><th>Version Suffix</th><th>Description</th><th>Included Features</th></tr>
@@ -383,6 +387,16 @@
             <h4>Smart Scheduled Restart</h4>
             <p>Supports one-time and recurring (by workday) scheduled shutdown/wake tasks. Features task conflict detection and pre-expiration warnings, suitable for unattended server environments.</p>
         </div>
+        <div class="feature-card">
+            <div class="fc-icon"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+            <h4>Unified Shell & Module Persistence</h4>
+            <p>Unified navigation via the left icon rail; modules run independently as iframes and keep their state, so switching modules does not interrupt current tasks. Supports multiple themes and Chinese/English switching.</p>
+        </div>
+        <div class="feature-card">
+            <div class="fc-icon"><i class="bi bi-folder-symlink-fill"></i></div>
+            <h4>Batch File Operations & Thumbnail Preview</h4>
+            <p>Supports marquee/multi-selection and right-click batch copy, move, delete, and rename, with progress, speed, ETA, and cancel support; the default tile view supports image/video thumbnails, icon size switching, and enhanced document preview.</p>
+        </div>
     </div>
 
     <h3 id="roles"><i class="bi bi-people"></i> User Roles</h3>
@@ -411,46 +425,69 @@
 
     <!-- ==================== File Management ==================== -->
     <h2 id="file-browse"><i class="bi bi-folder2-open"></i> File Management System</h2>
-    <p>The file manager is the core module of the system, designed to provide an operation experience similar to a local file explorer while integrating strict permission verification.</p>
+    <p>The file manager is the core module of the system, designed to provide an operation experience similar to a local file explorer while integrating strict permission verification. Starting from v1.20, the file manager is embedded in the unified shell's left icon rail, with breadcrumb navigation, toolbar, and the permission settings entry kept at the top.</p>
     <img src="images/file-manager-main.png" alt="File manager main page">
 
     <h4 id="file-manager-details">Interface Features Overview</h4>
     <ul class="step-list">
-        <li><strong>Root Directory Switching</strong><span>The left navigation bar displays accessible root paths. For Linux/macOS systems, the system root path ( / ) and user home directory ( ~ ) are shown by default; for Windows systems, all detected disk drive letters (e.g., C:\, D:\) are displayed. Click to quickly switch the current workspace.</span></li>
-        <li><strong>Path Navigation</strong><span>The breadcrumb navigation at the top supports clicking any level for quick backtracking.</span></li>
-        <li><strong>Efficient Search</strong><span>Supports fuzzy filename matching with wildcards (e.g., <code style="color:var(--primary)">*.py</code>) for quick filtering of specific file types.</span></li>
-        <li><strong>View Switching</strong><span>Supports switching between list view (showing detailed properties) and tile view (suitable for image browsing).</span></li>
+        <li><strong>Root Directory Switching</strong><span>The file manager sidebar displays accessible root paths. For Linux/macOS systems, the system root path ( / ) and user home directory ( ~ ) are shown by default; for Windows systems, all detected disk drive letters (e.g., C:\, D:\) are displayed. Click to quickly switch the current workspace.</span></li>
+        <li><strong>Path Navigation</strong><span>The breadcrumb navigation at the top supports clicking any level for quick backtracking, and the "Go Up" button returns to the parent directory after entering a folder.</span></li>
+        <li><strong>Efficient Search & Filtering</strong><span>Supports fuzzy filename matching with wildcards (e.g., <code style="color:var(--primary)">*.py</code>) for quick filtering of specific file types; the toolbar provides a "Show Hidden Files" toggle, and the search condition is persisted with display state.</span></li>
+        <li><strong>Default Tile View & Thumbnails</strong><span>v1.20 uses the tile view by default: images automatically show thumbnails, and videos automatically capture a frame as a preview image; the view can switch between list view (showing size, modified time, and download/rename/delete buttons) and tile view. In tile view, hold Ctrl and scroll the mouse wheel to cycle through small/medium/large/extra-large icon sizes.</span></li>
+        <li><strong>Multi-Dimensional Sorting</strong><span>The toolbar sort dropdown supports sorting by name, type, size, and modified time, with ascending/descending toggle; directories are always listed first. Sort field, sort direction, view mode, icon size, and last visited directory are saved in browser local storage and restored after refresh.</span></li>
     </ul>
     <img src="images/file-manager-list.png" alt="File list view">
 
+    <h3 id="file-batch"><i class="bi bi-check2-square"></i> Batch Selection & File Operations</h3>
+    <p>v1.20 adds desktop-explorer-style batch selection and file operations: click to select, Ctrl to multi-select, Shift for range selection, or hold and drag the mouse to marquee-select. When items are selected, a selected-count pill appears at the top-right of the toolbar, and right-clicking opens a context menu.</p>
+    <ul class="step-list">
+        <li><strong>Context Menu</strong><span>With a single item selected, it offers Open/Preview, Download, Rename (unavailable on protected paths), Copy to…, Move to…, Delete, and Properties; with multiple items selected, it offers batch Copy to…, Move to…, and batch Delete.</span></li>
+        <li><strong>Copy/Move</strong><span>After choosing the target directory, a confirmation dialog shows the target directory, selected item list, and file/folder counts and total size statistics (directory contents are summarized automatically when folders are selected); items with the same name are skipped by default, and locks and permissions are verified before execution.</span></li>
+        <li><strong>Progress & Cancel</strong><span>The "File Operations" panel displays each operation's progress percentage, processed counts (success/skipped/failed), transferred bytes, speed and estimated remaining time (ETA), current path, and target path in real time; running operations can be terminated with "Cancel".</span></li>
+        <li><strong>Completion Notification</strong><span>When an operation completes, a result notification shows success/skipped/failed counts and the current directory refreshes automatically; a badge on the toolbar button shows the number of running operations.</span></li>
+    </ul>
+    <img src="images/file-context-menu.png" alt="Batch file selection and context menu">
+    <img src="images/file-copy-confirm.png" alt="File copy confirmation dialog">
+    <img src="images/file-operation-progress.png" alt="File operation progress panel">
+
+    <h3 id="file-rename"><i class="bi bi-pencil-square"></i> File Rename & Properties</h3>
+    <ul class="step-list">
+        <li><strong>File Rename</strong><span>Open the rename dialog from the "Rename" button in list view or from the right-click menu; the system validates non-empty names, illegal characters, and name conflicts in the same directory, and protected paths cannot be renamed.</span></li>
+        <li><strong>Properties</strong><span>Right-click "Properties" to view name, full path, kind, file type, size, MIME type, modified time, and parsed permission information; folder properties asynchronously read directory statistics (file count, folder count, total size, up to 10,000 entries).</span></li>
+    </ul>
+    <img src="images/file-rename.png" alt="File rename dialog">
+    <img src="images/file-properties.png" alt="File properties dialog">
+
     <h3 id="file-upload"><i class="bi bi-cloud-upload-fill"></i> Smart Upload</h3>
-    <p>Supports batch file upload using chunked upload technology to ensure stable large file transfers.</p>
-    <img src="images/file-upload.png" alt="File upload selector">
+    <p>Supports batch file upload using chunked upload technology to ensure stable large file transfers. Click the toolbar "Upload" button to open the upload dialog, which displays the current target directory at the top.</p>
+    <img src="images/file-upload.png" alt="Upload files dialog">
     <p>Upload features:</p>
     <ul class="step-list">
-        <li><strong>Drag & Drop Support</strong><span>Simply drag local files into the browser window to trigger upload.</span></li>
-        <li><strong>Progress Tracking</strong><span>The right task bar displays real-time upload progress for each chunk and overall percentage.</span></li>
+        <li><strong>Selection & Drag-Drop</strong><span>Click the upload area to select files, or drag local files directly into the area to trigger upload; supports concurrent multi-file upload and a conflict policy for duplicate names (skip or overwrite).</span></li>
+        <li><strong>Progress Tracking</strong><span>The upload dialog has "In Progress" and "Completed" tabs. Active tasks show filename, size, progress bar, and percentage in real time and can be cancelled at any time; the badge on the toolbar Upload button shows the number of active upload tasks.</span></li>
+        <li><strong>Refresh on Completion</strong><span>After upload completes, the current directory refreshes automatically and new files appear immediately according to the current sort rule such as modified time.</span></li>
     </ul>
     <img src="images/file-upload-progress.png" alt="File upload progress">
     <p>After successful upload, the file list updates in real-time, showing newly uploaded files and their properties:</p>
     <img src="images/file-manager-list-alt.png" alt="File list after successful upload">
 
     <h3 id="file-download"><i class="bi bi-cloud-download-fill"></i> Flexible Download</h3>
-    <p>Click the download button to directly obtain a single file. For folders, the system automatically packages them as <code style="color:var(--primary)">.zip</code> archives in the background and notifies users through the download task list upon completion.</p>
+    <p>Click the download button or right-click "Download" to directly obtain a single file. For folders, the system automatically packages them as <code style="color:var(--primary)">.zip</code> archives in the background and notifies users through the download task list upon completion; the toolbar "Download Tasks" button shows packaging and download task progress and history.</p>
 
     <h3 id="file-preview"><i class="bi bi-eye-fill"></i> Multimedia Preview</h3>
-    <p>The system has a built-in efficient preview engine, allowing content viewing without download:</p>
+    <p>The system has a built-in efficient preview engine, allowing content viewing without download; the preview overlay shows the file name and size at the bottom-right and fullscreen/close buttons at the top-right, and images support previous/next navigation.</p>
     <table>
         <tr><th>Type</th><th>Supported Formats</th><th>Preview Features</th></tr>
-        <tr><td><strong>Image</strong></td><td>JPG, PNG, GIF, WebP</td><td>Supports full-screen viewing</td></tr>
-        <tr><td><strong>Video/Audio</strong></td><td>MP4, WebM, MP3, WAV</td><td>Supports Range requests, allowing free progress bar seeking (Seek)</td></tr>
-        <tr><td><strong>Document</strong></td><td>PDF</td><td>Built-in PDF.js reader with online preview support</td></tr>
-        <tr><td><strong>Text</strong></td><td>Java, Python, JS, HTML, JSON, YAML, etc.</td><td>Supports preview of common text content</td></tr>
+        <tr><td><strong>Image</strong></td><td>JPG, PNG, GIF, WebP, etc.</td><td>Supports full-screen viewing; when multiple images exist in the directory, use the left/right buttons to navigate</td></tr>
+        <tr><td><strong>Video/Audio</strong></td><td>MP4, WebM, MP3, WAV, etc.</td><td>Supports Range requests, allowing free progress bar seeking (Seek); video preview supports a floating fullscreen button and double-clicking the video to toggle fullscreen, avoiding display glitches from the browser's native video fullscreen</td></tr>
+        <tr><td><strong>PDF Document</strong></td><td>PDF</td><td>Uses the browser's built-in PDF viewer with native toolbar (zoom, page jump, rotate, download, print) and supports fullscreen preview</td></tr>
+        <tr><td><strong>Text/Code/Markdown</strong></td><td>Java, Python, JS, HTML, JSON, YAML, Markdown, etc.</td><td>Dedicated document preview panel: line numbers, auto-wrap toggle, one-click copy, fullscreen; Markdown supports switching between rendered and source modes; large files read only the first 200 KB with a truncation notice</td></tr>
     </table>
+    <img src="images/file-preview-doc.png" alt="Document preview panel">
     <img src="images/file-preview-video.png" alt="Video file preview">
 
     <h3 id="file-delete"><i class="bi bi-trash3-fill"></i> Secure Deletion</h3>
-    <p>Deletion requires double confirmation. The system strictly verifies <code style="color:var(--primary)">DELETE</code> permissions. For paths marked as <strong class="text-danger">protected</strong>, even administrators cannot perform deletion operations to prevent accidental deletion of core system files.</p>
+    <p>Deletion requires double confirmation and supports single-file deletion and right-click batch deletion; the confirmation dialog shows selected item count, names, and directory statistics, and the deletion process displays progress. The system strictly verifies <code style="color:var(--primary)">DELETE</code> permissions. For paths marked as <strong class="text-danger">protected</strong>, even administrators cannot perform deletion operations to prevent accidental deletion of core system files.</p>
 
     <h3 id="file-create-folder"><i class="bi bi-folder-plus"></i> Create Folder</h3>
     <p>"Create Folder" is a folder-specific feature. Click the "New Folder" button in the file manager toolbar and enter a folder name to create it. This feature is bound to the upload permission of the folder; users with upload permission on the current directory can create folders. Folders cannot be created on the root directory list page; you must navigate into a specific directory first.</p>
@@ -481,14 +518,14 @@
         The system supports permission verification based on the final target. If a user lacks "Execute" permission for a parent directory but has "Read" permission for a deeply nested sub-file (e.g., has read permission for <code style="color:var(--primary)">/home/nice/good.txt</code> but no execute permission for <code style="color:var(--primary)">/home/nice</code>), the user can still directly access that file. In this case, while browsing, the user can only see the path leading to that file (e.g., only <code style="color:var(--primary)">/home/nice</code> is visible) and cannot see other files in the parent directory (such as <code style="color:var(--primary)">/home</code>).</div>
 
     <h3 id="perm-path"><i class="bi bi-pencil-square"></i> Permission Configuration</h3>
-    <p>Administrators can define rules for any path through "Permission Settings".</p>
+    <p>Administrators can open the "Permission Management" dialog via the "Permission Settings" button at the top-right of the file manager, expand/collapse nodes in the "Path Rules" tree and click Edit to open the "Edit Path Permission" dialog, or click "Select Path" to add a rule through the file browser. For each of Read/Execute/Download/Upload/Delete, choose a minimum role and add specific user tags; paths inherit parent rules by default, file paths hide Execute and Upload rows, and cascade/constraint validation is performed on save.</p>
     <img src="images/permission-edit.png" alt="Edit path permissions">
     <img src="images/permission-edit-file.png" alt="Edit specific file permissions">
     <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>Verification Constraints</strong>: To prevent permission configuration conflicts, the system requires that the role scope for higher permissions must be a subset of the role scope for lower permissions (e.g., those allowed to delete must also be allowed to read).</div>
 
     <h3 id="perm-tree"><i class="bi bi-diagram-3-fill"></i> Permission Tree Management</h3>
-    <p>Through a visual tree structure, administrators can intuitively view the permission distribution across the entire system and quickly locate and modify permissions for specific subdirectories.</p>
-    <img src="images/permission-tree.png" alt="Permission tree management">
+    <p>Through a visual tree structure, administrators can intuitively view the permission distribution across the entire system and quickly locate and modify permissions for specific subdirectories. Tree nodes show expand arrows, path names, and Edit/Delete buttons; protected paths show a shield icon and manually configured leaf nodes show a pencil icon. Clicking "Select Path" opens the path selection dialog, where you can filter by filename and choose the target path to configure rules for.</p>
+    <img src="images/permission-tree.png" alt="Permission management - path selection">
     <img src="images/permission-tree-detail.png" alt="Permission tree detail view">
 
     <h3 id="perm-protect"><i class="bi bi-shield-fill-check"></i> Path Protection Mechanism</h3>
@@ -496,11 +533,16 @@
 
     <!-- ==================== User Management ==================== -->
     <h2 id="user-list"><i class="bi bi-people"></i> User Management</h2>
-    <p>Provides comprehensive account lifecycle management, including role switching, status control, and validity monitoring.</p>
+    <p>Provides comprehensive account lifecycle management, including role switching, status control, and validity monitoring. The top toolbar provides Add User, Settings, column display configuration, username/nickname search, role filter, account status filter, and login status filter, and displays the active filter count with a clear-filters button.</p>
+    <ul class="step-list">
+        <li><strong>Table & Sorting</strong><span>Click table headers to sort (username, role, nickname, registration time, login status, account status, expiration date); the "Columns" button adjusts which columns are visible.</span></li>
+        <li><strong>Pagination</strong><span>The bottom shows total items, previous/next page buttons, a page jump input, and page size selection (default 10 items/page).</span></li>
+        <li><strong>Action Buttons</strong><span>Edit, Block/Unblock, Delete, etc. are shown according to role and status; administrator accounts only provide Edit.</span></li>
+    </ul>
     <img src="images/user-list.png" alt="User management list">
 
     <h3 id="user-edit"><i class="bi bi-pencil-square"></i> Account Editing</h3>
-    <p>Administrators can modify user roles (Admin/User/Guest), nicknames, and passwords at any time. For guest accounts, the registration validity period can be overridden individually.</p>
+    <p>Administrators can modify user roles (Admin/User/Guest), nicknames, and passwords at any time. Username and password fields are format-validated; when an administrator edits a user, the account expiration date can also be set or overridden (for guest accounts, the default validity period can be overridden individually).</p>
     <img src="images/user-edit.png" alt="User edit dialog">
 
     <h3 id="user-status"><i class="bi bi-toggle-on"></i> Status Control</h3>
@@ -511,16 +553,26 @@
 
     <!-- ==================== AI Chat ==================== -->
     <h2 id="chat-session"><i class="bi bi-chat-dots-fill"></i> AI Intelligent Chat</h2>
-    <p>Integrates multiple local and remote large models, providing production-grade conversation experience.</p>
+    <p>Integrates multiple local and remote large models, providing production-grade conversation experience. The chat page is embedded in the unified shell workspace; the left session list can be collapsed, and the top bar provides model selection, context usage, and generation speed information.</p>
     <img src="images/chat-main.png" alt="Chat main interface">
     <p>The AI chat page provides complete conversation management capabilities:</p>
     <ul class="step-list">
-        <li><strong>New Conversation</strong><span>Click the "New Conversation" button on the left to start a new session</span></li>
-        <li><strong>Load History</strong><span>Click any session in the left session list to load historical messages</span></li>
-        <li><strong>Delete Session</strong><span>Right-click or long-press a session entry to delete</span></li>
-        <li><strong>Rename</strong><span>Custom session names are supported</span></li>
-        <li><strong>Pin Session</strong><span>Pin frequently used sessions for quick access</span></li>
+        <li><strong>New Conversation</strong><span>Click "New Conversation" on the left or the new-chat button below the input box to start a new session</span></li>
+        <li><strong>Load History</strong><span>Click any session in the left session list to load historical messages; long sessions support scroll-loading earlier messages</span></li>
+        <li><strong>Session Actions</strong><span>Hovering over a session entry shows action buttons for pin/unpin, rename, and delete</span></li>
+        <li><strong>Pin Session</strong><span>Pinned sessions appear in the Pinned section at the top of the sidebar, with expand-all and load-more support</span></li>
+        <li><strong>Thinking Process</strong><span>For models that support thinking, a "Thinking Process" panel and elapsed time appear above the assistant reply; click the header to expand or collapse the reasoning content</span></li>
     </ul>
+
+    <h3 id="chat-runtime"><i class="bi bi-sliders"></i> Runtime Parameters & Shortcuts</h3>
+    <p>The top-right of the chat page provides System Config (gear), Personal Settings (person gear), and Runtime Parameters Sidebar (sliders) buttons. Click the sliders button to expand the right-side "Conversation Parameters" panel and adjust the current session's system prompt, Temperature, Top P, Max Tokens, Presence Penalty, and Frequency Penalty, with a one-click "Reset to defaults" button; runtime parameters are saved per session and do not affect other sessions.</p>
+    <ul class="step-list">
+        <li><strong>Send Shortcut</strong><span>v1.20 sends messages with Enter by default; it can be switched to Ctrl+Enter in personal settings. When Ctrl+Enter is selected, Enter inserts a line break.</span></li>
+        <li><strong>Thinking Level Selection</strong><span>The dropdown below the input box shows the thinking levels supported by the current model, allowing you to switch thinking intensity or disable thinking (e.g., off / no_think / low / high) at any time during the conversation.</span></li>
+    </ul>
+
+    <h3 id="chat-model"><i class="bi bi-cpu"></i> Model Selection</h3>
+    <p>The top model dropdown lists locally hosted llama.cpp models and OpenAPI-integrated models visible to the current account, with capability badges such as Multimodal beside model names; switching models affects only the current session. Model visibility and feature definitions are maintained by administrators under "System Config → Model Config".</p>
 
     <h3 id="chat-attach"><i class="bi bi-paperclip"></i> Attachment Upload</h3>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>Multimodal Capability Notice</strong>: The current version's multimodal capabilities <strong>only support images</strong>; audio and video input are not supported.</div>
@@ -528,30 +580,33 @@
     <ul class="step-list">
         <li><strong>Image Upload</strong><span>Supports direct upload of screenshots or image files; AI can recognize text content in images (OCR).</span></li>
         <li><strong>Text File Upload</strong><span>Supports uploading common text format files (e.g., .txt, .java, .py, .js, etc.); the system automatically extracts text content for AI analysis.</span></li>
-        <li><strong>Folder Upload</strong><span>Supports uploading entire folders. If the current model supports image input, uploaded folders will include image files; otherwise, only plain text files.</span></li>
+        <li><strong>Folder Upload</strong><span>Supports uploading entire folders. After selecting a folder, a file selection dialog opens: at the top you can filter by file type (with type search and select-all/deselect-all types); below, directories and files are shown as a tree with select-all/deselect-all and expand/collapse-all controls. Click confirm upload to submit the selected files in a batch. If the current model supports image input, uploaded folders will include image files; otherwise, only plain text files.</span></li>
         <li><strong>Paste File Path</strong><span>Paste a file path in the input box; the system will automatically recognize and upload the corresponding file.</span></li>
         <li><strong>Copy & Paste Files</strong><span>After copying image or text files in the file manager or IDE, paste directly into the chat input box to upload; supports batch copy-paste.</span></li>
     </ul>
     <img src="images/chat-attachment.png" alt="Attachment upload menu">
-    <img src="images/chat-image-ocr.png" alt="Image OCR recognition">
+    <img src="images/chat-image-ocr.png" alt="Image understanding">
     <img src="images/chat-bulk-upload.png" alt="Batch file upload">
     <img src="images/chat-project-analysis.png" alt="Project code analysis">
 
     <h3 id="chat-code"><i class="bi bi-code-slash"></i> Developer Friendly</h3>
-    <p>AI-generated code blocks support one-click copy and direct save as local files. For long code, collapsible display is supported to optimize the reading experience.</p>
+    <p>The AI-generated code block header shows the language and line count, the body includes line numbers, and buttons for <strong>Copy</strong>, <strong>Save</strong>, <strong>Expand/Collapse</strong>, and <strong>Preview</strong> are provided; long code supports collapsed display to optimize reading, and can be expanded and scrolled to view the complete content.</p>
     <img src="images/chat-code-gen.png" alt="Code generation details">
 
     <h3 id="chat-config"><i class="bi bi-gear"></i> System-Level Chat Configuration</h3>
-    <p>Administrators can deeply customize the chat experience:</p>
+    <p>Administrators click the gear button at the top-right of the chat page to open the "System Config" dialog, which contains three tabs: OpenAPI Config, Model Config, and Session Settings, for deeply customizing the chat experience:</p>
     <ul class="step-list">
-        <li><strong>OpenAPI Integration</strong><span>Configure external API endpoints and keys to expand the model library.</span></li>
+        <li><strong>OpenAPI Integration</strong><span>Configure external API endpoints and keys to expand the model library; the edit dialog supports testing the connection and viewing available models.</span></li>
         <li><strong>Model Feature Definition</strong><span>Match model names via exact match or regular expressions to define multimodal capabilities, thinking modes, and visibility, with the option to override auto-detected model configuration (see "Model Function Definition & Thinking Mode Configuration" below).</span></li>
-        <li><strong>Quota Management</strong><span>Limit attachment size, maximum message count, etc. by role to prevent resource abuse.</span></li>
+        <li><strong>Quota Management</strong><span>Limit attachment size, maximum attachments, text attachment size and count, maximum message count, and pinned session limit by role (Guest/User/Admin) to prevent resource abuse.</span></li>
     </ul>
     <img src="images/chat-system-config.png" alt="System configuration overview">
     <img src="images/chat-api-config.png" alt="Edit API configuration">
     <img src="images/chat-model-func-config.png" alt="Model feature configuration">
     <img src="images/chat-session-settings.png" alt="Session settings">
+
+    <h3 id="chat-personal"><i class="bi bi-person-gear"></i> Personal Settings</h3>
+    <p>Click the person-gear button at the top-right of the chat page to open the personal settings dialog, where you can configure session retention days, the send shortcut (Ctrl+Enter or Enter), whether to attach reasoning content in historical assistant messages (Attach Reasoning Content), and the personal default system prompt (a conversation-level system prompt overrides this setting).</p>
     <img src="images/chat-personal-config.png" alt="Personal settings">
 
     <h3 id="model-thinking"><i class="bi bi-lightbulb-fill"></i> Model Function Definition &amp; Thinking Mode Configuration</h3>
@@ -559,31 +614,33 @@
 
     <h4>Auto-Detection from GGUF Metadata</h4>
     <p>When launching a local GGUF model, the system automatically parses the model's <code style="color:var(--primary)">tokenizer.chat_template</code> metadata to detect thinking-related parameters. If the chat template contains keywords like <code style="color:var(--primary)">thinking_mode</code>, <code style="color:var(--primary)">enable_thinking</code>, <code style="color:var(--primary)">thinking</code>, or <code style="color:var(--primary)">reasoning_effort</code>, the system automatically populates the thinking mode configuration, eliminating manual setup.</p>
-    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>Auto-Detection Logic</strong>: The system scans the GGUF file's chat template for recognized parameter keywords and thinking level values (e.g., <code>thinking_mode</code> three-state values <code>disabled</code> / <code>adaptive</code> / <code>enabled</code>, and <code>reasoning_effort</code> level values like <code>no_think</code>, <code>low</code>, <code>high</code>, <code>max</code>). Detection priority: <code>thinking_mode</code> > other parameter combinations. Based on the detected parameters, it determines the appropriate thinking mode and available levels.</div>
+    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>Auto-Detection Logic</strong>: The system scans the GGUF file's chat template for recognized parameter keywords and thinking level values (e.g., <code>thinking_mode</code> three-state values <code>disabled</code> / <code>adaptive</code> / <code>enabled</code>, and <code>reasoning_effort</code> level values such as <code>off</code>, <code>no_think</code>, <code>none</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>). Detection priority: <code>thinking_mode</code> > other parameter combinations. Based on the detected parameters, it determines the appropriate thinking mode and available levels.</div>
 
     <h4>Thinking Modes</h4>
     <p>The system supports four thinking modes, each suited to different model capabilities:</p>
     <table>
         <tr><th>Mode</th><th>Parameters Used</th><th>Description</th><th>Applicable Models</th></tr>
         <tr><td><strong>Single Thinking Mode</strong></td><td><code>enable_thinking</code> / <code>thinking</code></td><td>Uses a single boolean parameter (<code>enable_thinking</code> or <code>thinking</code>) to control the on/off state of thinking (<code>true</code> / <code>false</code>), with no intensity levels.</td><td>Models whose chat template uses a boolean thinking param, such as Qwen3.5 and Qwen3.6 series</td></tr>
-        <tr><td><strong>Multi-Stage Thinking Mode</strong></td><td><code>reasoning_effort</code></td><td>Uses <code>reasoning_effort</code> to control both the on/off state and intensity of thinking. The parameter value range includes an off level (<code>no_think</code>) and intensity levels (<code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>), and at least one intensity level must be selected.</td><td>Models that use <code>reasoning_effort</code> to control thinking, such as hy3 series</td></tr>
-        <tr><td><strong>Hybrid Mode</strong></td><td><code>enable_thinking</code> / <code>thinking</code> + <code>reasoning_effort</code></td><td>Uses two parameters simultaneously: a boolean parameter (<code>enable_thinking</code> or <code>thinking</code>) controls the on/off state, while <code>reasoning_effort</code> controls thinking intensity. When an off level is selected, only the boolean parameter is sent; when an intensity level is selected, both parameters are sent.</td><td>Models requiring separate on/off and intensity control, such as Qwen3.8 series and DeepSeek V4 Flash</td></tr>
+        <tr><td><strong>Multi-Stage Thinking Mode</strong></td><td><code>reasoning_effort</code></td><td>Uses <code>reasoning_effort</code> to control both the on/off state and intensity of thinking. The parameter value range includes off levels (<code>off</code>, <code>no_think</code>, <code>none</code>, etc.) and intensity levels (<code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>), and at least one intensity level must be selected.</td><td>Models that use <code>reasoning_effort</code> to control thinking, such as hy3 series</td></tr>
+        <tr><td><strong>Hybrid Mode</strong></td><td><code>enable_thinking</code> / <code>thinking</code> + <code>reasoning_effort</code></td><td>Uses two parameters simultaneously: a boolean parameter (<code>enable_thinking</code> or <code>thinking</code>) controls the on/off state, while <code>reasoning_effort</code> controls thinking intensity. When an off level is selected, the boolean parameter is sent with its off value and the first off level from the model's level table is also sent (if the template defines one); when an intensity level is selected, both parameters are sent.</td><td>Models requiring separate on/off and intensity control, such as Qwen3.8 series, Qwen4 series, and DeepSeek V4 Flash</td></tr>
         <tr><td><strong>Thinking Mode</strong> (<code>thinking_mode</code>)</td><td><code>thinking_mode</code></td><td>Uses a single parameter to control the thinking mode, supporting three states: <code>disabled</code> (disable thinking), <code>adaptive</code> (adaptive, model decides whether to think), and <code>enabled</code> (force enable thinking). This mode has the highest detection priority in GGUF metadata.</td><td>Models with native thinking_mode parameter support, such as MiniMax M3</td></tr>
     </table>
     <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>Default Level Difference</strong>: The default selection logic for <code>thinking_mode</code> differs from other modes. In the model launch configuration page, <code>thinking_mode</code> defaults to the highest level (e.g., <code>enabled</code>) to maximize thinking capability at startup. In the chat page, it defaults to the lowest level (e.g., <code>disabled</code>) for faster response times in everyday conversations.</div>
+    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>Hybrid Mode Dropdown</strong>: v1.20 supports off levels such as <code>off</code> and optimizes the hybrid mode dropdown. When the model uses a boolean switch to provide the "Off" entry, the thinking level dropdown in both the chat page and model launch configuration filters out duplicate off levels such as <code>off</code>/<code>no_think</code>/<code>none</code>/<code>disabled</code>, avoiding two equivalent "Off" options. Pure level-based models (without a boolean switch) still keep the off level as the only way to disable thinking.</div>
 
     <h4>Thinking Levels</h4>
     <p>Thinking levels determine the intensity of the model's reasoning process. Available levels from low to high:</p>
     <table>
         <tr><th>Level</th><th>Identifier</th><th>Description</th></tr>
-        <tr><td><strong>Off</strong></td><td><code>no_think</code> / <code>false</code></td><td>Disable thinking, model responds directly without reasoning process (fastest response)</td></tr>
-        <tr><td><strong>Low</strong></td><td><code>low</code></td><td>Minimal reasoning, suitable for simple questions</td></tr>
+        <tr><td><strong>Off</strong></td><td><code>off</code> / <code>no_think</code> / <code>none</code> / <code>false</code> / <code>disabled</code></td><td>Disable thinking, model responds directly without reasoning process (fastest response)</td></tr>
+        <tr><td><strong>Minimal</strong></td><td><code>minimal</code></td><td>Minimal reasoning level, suitable for very simple tasks</td></tr>
+        <tr><td><strong>Low</strong></td><td><code>low</code></td><td>Light reasoning, suitable for simple questions</td></tr>
         <tr><td><strong>Medium</strong></td><td><code>medium</code></td><td>Moderate reasoning, balanced between speed and quality</td></tr>
         <tr><td><strong>High</strong></td><td><code>high</code></td><td>Deep reasoning, suitable for complex problem-solving</td></tr>
         <tr><td><strong>Extra High</strong></td><td><code>xhigh</code></td><td>Very deep reasoning, for highly complex tasks</td></tr>
         <tr><td><strong>Max</strong></td><td><code>max</code></td><td>Maximum reasoning intensity, longest response time</td></tr>
     </table>
-    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>Configuration Rules</strong>: Select <strong>at least one intensity level</strong>; the off level (<code>no_think</code>/<code>false</code>/<code>disabled</code>) is no longer mandatory, since some models provide no non-thinking mode. For <code>thinking_mode</code> mode the intensity levels are <code>adaptive</code>/<code>enabled</code> (<code>disabled</code> optional); for Hybrid mode the on/off state is controlled by the boolean parameter, so only intensity levels are configured.</div>
+    <div class="tip-box"><i class="bi bi-info-circle-fill"></i> <strong>Configuration Rules</strong>: Select <strong>at least one intensity level</strong>; the off level (<code>off</code>/<code>no_think</code>/<code>none</code>/<code>false</code>/<code>disabled</code>) is no longer mandatory, since some models provide no non-thinking mode. For <code>thinking_mode</code> mode the intensity levels are <code>adaptive</code>/<code>enabled</code> (<code>disabled</code> optional); for Hybrid mode the on/off state is controlled by the boolean parameter, so only intensity levels are configured.</div>
 
     <h4>Parameter Mapping</h4>
     <p>The system converts thinking mode configuration into <code style="color:var(--primary)">--chat-template-kwargs</code> parameters for llama.cpp. The following table shows how different modes map to actual parameters:</p>
@@ -591,9 +648,9 @@
         <tr><th>Mode</th><th>Selected Level</th><th>Parameters Sent</th></tr>
         <tr><td rowspan="2"><strong>Single Mode</strong></td><td>Off (<code>false</code>)</td><td><code>enable_thinking=false</code> (or <code>thinking=false</code>)</td></tr>
         <tr><td>On (<code>true</code>)</td><td><code>enable_thinking=true</code> (or <code>thinking=true</code>)</td></tr>
-        <tr><td rowspan="2"><strong>Multi-Stage Mode</strong></td><td>Off level (<code>no_think</code>)</td><td><code>reasoning_effort="no_think"</code></td></tr>
+        <tr><td rowspan="2"><strong>Multi-Stage Mode</strong></td><td>Off level (<code>off</code> / <code>no_think</code>)</td><td><code>reasoning_effort="off"</code> or <code>reasoning_effort="no_think"</code> (according to the detected and selected off level)</td></tr>
         <tr><td>Intensity level (<code>high</code>)</td><td><code>reasoning_effort="high"</code></td></tr>
-        <tr><td rowspan="2"><strong>Hybrid Mode</strong></td><td>Off level (<code>no_think</code>)</td><td><code>enable_thinking=false</code></td></tr>
+        <tr><td rowspan="2"><strong>Hybrid Mode</strong></td><td>Off level (<code>no_think</code> / <code>off</code> or boolean off)</td><td><code>enable_thinking=false</code> + <code>reasoning_effort="&lt;first off level, e.g. off / no_think&gt;"</code> (sent together if the template defines an off level)</td></tr>
         <tr><td>Intensity level (<code>high</code>)</td><td><code>enable_thinking=true</code> + <code>reasoning_effort="high"</code></td></tr>
         <tr><td rowspan="3"><strong>Thinking Mode</strong> (<code>thinking_mode</code>)</td><td><code>disabled</code></td><td><code>thinking_mode="disabled"</code></td></tr>
         <tr><td><code>adaptive</code></td><td><code>thinking_mode="adaptive"</code></td></tr>
@@ -612,7 +669,13 @@
 
     <!-- ==================== Model Management ==================== -->
     <h2 id="model-list"><i class="bi bi-cpu"></i> Model Management</h2>
-    <p>Provides full lifecycle management for local GGUF models, from scanning and configuration to runtime monitoring.</p>
+    <p>Provides full lifecycle management for local GGUF models, from scanning and configuration to runtime monitoring. The Model Management page is organized with top horizontal tabs: Model Management / GPU Overview / Memory Overview / Settings. The toolbar provides Export Config, Import Config, Stop All Models, Model Naming and Split Merge, and Refresh buttons, and shows Last Updated time; overview cards show the number of running models and total models.</p>
+    <ul class="step-list">
+        <li><strong>Model Cards</strong><span>Sorted by running status (Running, Launching, Run Failed, Init). Cards show model name, launch framework badge (e.g., LLAMACPP), Multimodal badge (when mmproj exists), model size, quantization level, max context, and model layers; files missing metadata show an Invalid GGUF notice.</span></li>
+        <li><strong>Running Status</strong><span>Running models show a green border and Running status with a Stop button; models with saved launch parameters provide a Last successful launch parameters button to view runtime parameters; other models show Configure and Launch to open the launch configuration dialog.</span></li>
+        <li><strong>Config Export & Import</strong><span>Export Config previews the saved launch configuration JSON and allows downloading it; Import Config lets you choose a JSON file, preview new configs and entries that will be overridden, then confirm import or skip.</span></li>
+        <li><strong>Stop All Models</strong><span>Stops all running or launching models in one click.</span></li>
+    </ul>
     <img src="images/model-list-overview.png" alt="Model list overview">
     <p>Running models will show a green status; administrators can stop running models at any time:</p>
     <img src="images/model-running-active.png" alt="Model running status">
@@ -681,11 +744,11 @@
     <div class="tip-box"><i class="bi bi-info-circle-fill"></i> Select the MTP type in "Speculative Decoding" when launching a model to enable MTP acceleration: it takes effect directly when the main model file has built-in MTP layers, with no extra configuration needed; otherwise the system automatically detects and loads the corresponding draft model from the mtp/ subdirectory. DFlash/DSpark types require a manual path to a separate draft model file.</div>
 
     <h4>GGUF Shard Merging</h4>
-    <p>Large models downloaded may be split into multiple shard files (e.g., <code>model-00001-of-00002.gguf</code>). The system provides automatic recognition and one-click merge functionality:</p>
+    <p>Large models downloaded may be split into multiple shard files (e.g., <code>model-00001-of-00002.gguf</code>). The v1.20 "Model Naming and Split Merge" dialog first displays llama.cpp naming convention rules, then groups detected results into split files and irregular files:</p>
     <ul class="step-list">
-        <li><strong>Auto Detection</strong><span>Click the "Model Naming & Shard Merging" button; the system automatically scans for shard files in the model directory</span></li>
-        <li><strong>One-Click Merge</strong><span>Click the "One-Click Rename" button; the system will automatically merge shards and delete original shard files</span></li>
-        <li><strong>Naming Convention</strong><span>Merged files are automatically renamed to <code>ModelName_QuantizationType.gguf</code> format</span></li>
+        <li><strong>Auto Detection</strong><span>Click "Model Naming and Split Merge"; the system automatically scans the model directory for split files and non-compliant filenames, and shows the number of files to process at the top of the dialog.</span></li>
+        <li><strong>Split Merge</strong><span>Confirm the target filename (<code>BaseName_QuantType.gguf</code>) in the split card and click "Merge split files"; the system starts background merging and shows a progress bar, merged size / total size, and Merging... status. When finished, it renames to the target file and deletes the original split files.</span></li>
+        <li><strong>Name Conversion & One-Click Process</strong><span>For irregular file cards, confirm or edit the base name and quantization type and click "Name conversion"; the bottom "One-click process" button batch-processes all pending items. When everything is compliant, the dialog shows "All model filenames comply with naming conventions!".</span></li>
     </ul>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>Note</strong>: Merge operations will delete original shard files; ensure backups are made.</div>
 
@@ -766,9 +829,10 @@
         <tr><td><strong>MOE Layers</strong></td><td><code>--n-cpu-moe</code></td><td>Specify the number of MOE (Mixture of Experts) expert layers loaded on CPU. Applicable to MoE architecture models (e.g., Mixtral), controlling expert routing computation.</td></tr>
     </table>
     <div class="main-gpu-box"><i class="bi bi-star-fill"></i> <strong>Main GPU Note</strong>: After setting the main GPU, the system moves it to the first position of <code>CUDA_VISIBLE_DEVICES</code> so llama.cpp naturally uses it as the primary card (logical device 0), with no extra <code>-mg</code> parameter needed.<br><strong>Tensor Split</strong>: VRAM allocation then maps to physical GPUs in this reordered order, requiring no manual adjustment and avoiding misaligned VRAM allocation.</div>
+    <p>The v1.20 launch configuration dialog separates basic parameters from a collapsible "Advanced Config" section. The basic section includes Model name, Launch Method (LLAMACPP / IK_LLAMACPP), Jinja Template, Tensor Parallel, Speculative Decoding (MTP/DFlash/DSpark, draft-ngl, and Draft Model path validation), Context Length, KV Cache Type, Load Mode/Lazy Mode combination constraints, Parallel Tasks, GPU Layers with a live GPU list (showing each card's model, VRAM usage, and utilization), Main GPU, Tensor Split, and API Key; clicking "Advanced Config" expands sampling parameters (Temperature, Top K, Top P, Min P, Repeat Penalty, etc.), batch/thread settings, and cache/checkpoint settings. Draft model paths are validated in real time for existence.</p>
     <img src="images/model-config-form.png" alt="Model configuration form">
-    <img src="images/model-launch-config.png" alt="Real-time launch parameter adjustment">
-    <img src="images/model-config-gpu.png" alt="GPU configuration">
+    <img src="images/model-launch-config.png" alt="Advanced config - sampling and batch parameters">
+    <img src="images/model-config-gpu.png" alt="GPU and inference configuration">
 
 
     <h3 id="model-gpu"><i class="bi bi-gpu-card"></i> GPU Monitoring</h3>
@@ -787,36 +851,38 @@
     </ul>
 
     <h3 id="model-merge"><i class="bi bi-puzzle-fill"></i> Model File Maintenance</h3>
-    <p>Provides automated processing tools for large model shard files:</p>
+    <p>Provides automated processing tools for large model shard files and non-compliant filenames:</p>
     <ul class="step-list">
-        <li><strong>Auto Merge</strong><span>Identifies shards like <code style="color:var(--primary)">model-00001-of-00002.gguf</code> and merges them into a single file with one click.</span></li>
-        <li><strong>Standardized Rename</strong><span>Unifies messy filenames to the <code style="color:var(--primary)">ModelName_QuantizationType.gguf</code> format.</span></li>
+        <li><strong>Naming Convention Check</strong><span>Scanning rules match llama.cpp naming conventions: main model files must follow <code style="color:var(--primary)">ModelName_QuantType.gguf</code>, and mmproj/mtp files follow their corresponding prefix and precision matching rules.</span></li>
+        <li><strong>Auto Merge</strong><span>Identifies shards like <code style="color:var(--primary)">model-00001-of-00002.gguf</code>, showing the original split list, target file, and merge progress; original split files are deleted after merging.</span></li>
+        <li><strong>Standardized Rename</strong><span>Unifies messy filenames to the <code style="color:var(--primary)">ModelName_QuantType.gguf</code> format, supporting automatic quantization matching or manual editing of base name and quantization type.</span></li>
+        <li><strong>Result Feedback</strong><span>The model list refreshes automatically after merge/rename; when no pending items exist, the dialog shows "All model filenames comply with naming conventions!".</span></li>
     </ul>
-    <img src="images/model-naming-merge.png" alt="Model naming and shard merging">
+    <img src="images/model-naming-merge.png" alt="Model naming and split merging">
     <img src="images/model-merge-process.png" alt="Merge process">
     <img src="images/model-merge-success.png" alt="Merge successful">
 
     <h3 id="model-setting"><i class="bi bi-gear"></i> Underlying Environment Settings</h3>
-    <p>Configure the llama.cpp execution path and model storage root directory.</p>
-    <img src="images/model-setting-detailed.png" alt="System settings - detailed">
+    <p>The top "Settings" tab of Model Management contains two sub-tabs: <strong>General</strong> configures the NVIDIA-SMI path (Linux) and the current system password used for system shutdown/restart; <strong>Llama Config</strong> configures the model directory, llama.cpp executable directory, and ik_llama.cpp executable directory. Entering a path shows validation status (√), Browse lets you select a directory or file, and Save persists the settings.</p>
+    <img src="images/model-setting-detailed.png" alt="General settings">
     <img src="images/model-setting-path.png" alt="Path configuration details">
 
     <!-- ==================== Scheduled Reboot ==================== -->
     <h2 id="reboot-add"><i class="bi bi-power"></i> Scheduled Restart Management</h2>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>Compatibility Notice</strong>: The scheduled shutdown/restart feature depends on the underlying OS instruction set and hardware support; not all machine models can operate normally. Current test system status: Dual X99 (Ubuntu 22.04, E5-2696 v4) and Mac M1 Pro shutdown/restart work normally; Windows 10 64-bit (z690 motherboard, i7-13700K) shutdown works normally, but automatic wake-up restart is limited by motherboard BIOS and cannot wake up in self-tests.</div>
     <div class="warn-box"><i class="bi bi-exclamation-triangle-fill"></i> <strong>macOS Restart Special Notice</strong>: When macOS executes a scheduled restart, the power adapter <strong>must be connected</strong>. Without a power connection, the system may refuse to execute the restart or fail to wake up properly after restart; ensure the device is in a powered state.</div>
-    <p>To reduce energy consumption and maintain system stability, flexible scheduled power on/off solutions are provided.</p>
+    <p>To reduce energy consumption and maintain system stability, flexible scheduled power on/off solutions are provided. Open the Scheduled Reboot page via the power icon in the unified shell's left rail; the page contains the "Add Task" form and the "Task List" table.</p>
     <img src="images/reboot-add-detailed.png" alt="Add scheduled task - detailed">
 
     <h3 id="reboot-manage"><i class="bi bi-list-check"></i> Task Scheduling & Warning</h3>
-    <p>Supports two task modes:</p>
+    <p>The Add Task form contains Shutdown Time, Wake Time, and a Recurring Task checkbox; when Recurring Task is checked, weekdays (Monday to Sunday) can be selected. Wake Time must be at least 5 minutes later than Shutdown Time. Two task modes are supported:</p>
     <table>
         <tr><th>Mode</th><th>Features</th><th>Applicable Scenarios</th></tr>
         <tr><td><strong>One-time Task</strong></td><td>Automatically deleted after one execution</td><td>Temporary maintenance, single experiment</td></tr>
         <tr><td><strong>Recurring Task</strong></td><td>Workdays can be specified; automatically calculates the next cycle upon expiration</td><td>Daily scheduled shutdown/wake</td></tr>
     </table>
-    <p><strong>Task Management</strong>: Administrators can view all created tasks, including execution time, status (pending/running/expired), and real-time countdown. Supports deleting or postponing tasks (Postpone).</p>
-    <p><strong>Warning Mechanism</strong>: When a task is less than 10 minutes from execution time, the system will pop up a countdown warning card at the top of the page.</p>
+    <p><strong>Task Management</strong>: Administrators can view all created tasks, including shutdown time, wake time, type (One-time/Recurring), repeat weekdays, and action buttons. One-time tasks support Delete, while recurring tasks support Postpone and Delete; when a task is approaching execution, the task list shows an upcoming-task hint and a Cancel button.</p>
+    <p><strong>Warning Mechanism</strong>: When a task is less than 10 minutes from execution time, the system displays a red countdown warning card (minutes/seconds) at the top of the page with shutdown time, wake time, and task type, and the task list also shows a "Detected upcoming task" hint.</p>
     <img src="images/reboot-warning.png" alt="Restart warning prompt">
 
     <!-- ==================== Footer ==================== -->
