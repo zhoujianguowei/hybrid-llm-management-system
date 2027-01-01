@@ -10,9 +10,9 @@
 [![Release](https://img.shields.io/badge/Release-v1.20-brightgreen)](https://github.com/zhoujianguowei/hybrid-llm-management-system/releases)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-![功能演示](imgs/demo.gif)
+![功能演示](imgs/zh/demo.gif)
 
-> 📺 **完整演示视频**(时长 5 分 25 秒，720p，约 6.6MB)：[demo-preview.mp4](demo-preview.mp4)
+> 📺 功能演示动图（GIF，约 22 秒，960×540，约 0.4MB）。
 
 **📖 目录**
 
@@ -56,9 +56,9 @@
 | 📊 **实时资源监控面板** | 集成 `nvidia-smi` 实现实时监控，提供 GPU 显存使用率和系统内存的动态趋势图表，帮助管理员在启动模型前精准评估资源可用性 |
 | ⏰ **智能定时开关机** | 支持一次性及周期性（按工作日）定时关机/唤醒任务，内置任务冲突检测与到期预警，是无人值守服务器环境的理想选择 |
 
-![主界面](imgs/base_main.png)
-![模型启动思考模式](imgs/model-launch-thinking.png)
-![AI 对话思考等级选择](imgs/chat-multi-think-level.png)
+![主界面](imgs/zh/base_main.png)
+![模型启动思考模式](imgs/zh/model-launch-thinking.png)
+![AI 对话思考等级选择](imgs/zh/chat-multi-think-level.png)
 
 ---
 
@@ -72,7 +72,7 @@
 
 **可选集成 ik_llama.cpp 作为推理引擎（非必填）**：配置该路径后，启动模型时可在 llama.cpp 与 ik_llama.cpp 两种推理引擎之间切换。ik_llama.cpp 分支在并发处理和部分量化模型加速方面表现更佳，为追求极致性能的用户提供了额外的灵活度。（注：GGUF 自动分片合并底层仍基于 llama.cpp，ik_llama.cpp 产生的分片需要手动合并。）
 
-![模型列表](imgs/model-list-overview.png)
+![模型列表](imgs/zh/model-list-overview.png)
 
 - **多 GPU 并行加速**：全面支持 llama.cpp 的 **SM Tensor** 调度，实现多卡并行推理。
 - **MTP 预测加速**：支持 **Multi-Token Prediction** 多 Token 预测，涵盖 DSpark、DFlash、MTP，显著减少推理步数；支持设置 n-min、draft-ngl 等预测解码参数；MTP draft 文件自动检测 mtp/ 目录并支持手动选择，DFlash/DSpark 须配置 `.gguf` 格式 draft 模型
@@ -87,20 +87,20 @@
 > 📖 完整参数表（范围/默认值、预测解码语法、思考模式映射、量化类型）见 [docs/llama-cpp-parameters_zh.md](docs/llama-cpp-parameters_zh.md)；应用内操作截图见登录页"使用指南"中的「llama.cpp 使用指南」章节。
 
 
-![GPU 配置](imgs/model-gpu-config.png)
+![GPU 配置](imgs/zh/model-gpu-config.png)
 
 ### 2. 智能 AI 对话
 
 > 💡 开源版需在系统设置中配置 OpenAI 兼容 API；完全版支持对本地调度启动的模型自动检测能力与思考模式（Jinja 模板解析），无需手动配置。
 
-![AI 对话](imgs/chat-main.png)
+![AI 对话](imgs/zh/chat-main.png)
 
 - **对话管理**：支持新建对话、加载历史、删除会话、重命名、置顶常用会话。
 - **多方式附件上传**：
   - 文件上传：支持复制文件路径方式上传，也支持剪切板拷贝的图片上传，支持常见文本格式和图片格式
-    ![多方式附件上传](imgs/multi-input.png)
+    ![多方式附件上传](imgs/zh/multi-input.png)
   - 文件夹上传：支持整个文件目录列表上传。若模型支持图片输入则包含图片文件，否则仅包含纯文本文件
-    ![项目级代码分析](imgs/chat-project-analysis.png)
+    ![项目级代码分析](imgs/zh/chat-project-analysis.png)
 
 - **代码生成**：AI 生成的代码块支持一键复制、保存为本地文件，长代码支持折叠显示。
 - **消息渲染**：支持 Markdown 语法高亮、LaTeX 公式渲染与沙箱 HTML 预览面板，并在回复中显示当前模型名称。
@@ -142,14 +142,14 @@
 
 ### 3. 文件管理
 
-![文件管理器主界面](imgs/file-manager-main.png)
+![文件管理器主界面](imgs/zh/file-manager-main.png)
 
 - **批量操作**：支持单击、Ctrl / Shift 多选与连续框选（含边缘自动滚动），右键菜单可批量复制、移动、删除；支持单文件 / 目录重命名，操作过程显示进度百分比、传输速度和预计剩余时间，可随时取消。
 - **属性与摘要**：右键菜单提供属性查看（文件详情、文件夹大小 / 数量摘要），属性弹窗即时显示，不阻塞其他操作。
 - **缩略图与图标**：图片、GIF、视频自动生成缩略图并按需加载，视频缩略图带播放角标；支持按扩展名区分压缩包、文档、表格、演示文稿、字体等细分类型图标。
 - **排序、筛选与视图**：支持按名称 / 大小 / 修改时间 / 类型排序，支持文件名模糊匹配与通配符筛选（如 `*.py`）；可在列表视图与平铺视图间切换（默认平铺视图），并可记住排序、筛选、视图与图标尺寸设置。
 - **智能上传**：支持文件拖拽上传和大文件分片上传，右侧任务栏实时显示每个分片的上传进度和整体百分比。
-![文件上传进度](imgs/file-upload-progress.png)
+![文件上传进度](imgs/zh/file-upload-progress.png)
 - **灵活下载**：支持文件或文件夹下载。单个文件直接下载，文件夹自动在后台打包为 `.zip` 压缩包，可在下载任务列表中查看压缩进度。
 - **多媒体与文档预览**：支持多种格式在线预览，无需下载即可查看内容。
   - 图片：支持全屏查看与图片间翻页
@@ -162,10 +162,10 @@
 
 ### 4. 细粒度权限体系
 
-![权限树管理](imgs/permission-tree.png)
+![权限树管理](imgs/zh/permission-tree.png)
 
 - **路径继承机制**：访问文件时若未设置规则，系统自动向上追溯至父目录，直到找到最近匹配规则。
-![权限编辑](imgs/permission-edit.png)
+![权限编辑](imgs/zh/permission-edit.png)
 - **权限级联 (优先级)**：**删除 > 上传 > 下载 > 执行 > 读取**，高级权限自动包含低级权限。
 - **角色与用户双重校验**：每项权限可配置最小允许角色，同时支持添加特定授权用户名单。
 - **路径穿透 (Path Penetration)**：即使没有父目录执行权限，只要拥有深层文件的读取权限即可直接访问。
@@ -174,7 +174,7 @@
 
 ### 5. 用户全生命周期管理
 
-![用户管理](imgs/user-list.png)
+![用户管理](imgs/zh/user-list.png)
 
 - **角色管理**：支持管理员 (Admin)、普通用户 (User)、访客 (Guest) 三种角色，可随时切换。
 - **状态控制**：一键封禁/解封，被封禁用户登录时触发解封申请流程，管理员可实时处理。
@@ -183,22 +183,22 @@
 
 ### 6. 实时资源监控【完全版】
 
-![GPU 监控](imgs/model-gpu-overview.png)
+![GPU 监控](imgs/zh/model-gpu-overview.png)
 
 - **GPU 监控**：集成 `nvidia-smi` 实时解析，每 10 秒同步一次数据，记录最近 60 个样本的趋势图，直观查看每张显卡类型和显存占用。
-![内存监控](imgs/model-mem.png)
+![内存监控](imgs/zh/model-mem.png)
 - **内存监控**：实时显示总内存、已用内存、可用内存及整体使用率百分比，绘制近 3 分钟内存使用波动曲线，帮助分析模型加载时的内存峰值。
 
 ### 7. 智能定时重启【完全版】
 
-![定时重启](imgs/reboot-add-detailed.png)
+![定时重启](imgs/zh/reboot-add-detailed.png)
 
 - **双模式任务**：
   - 一次性任务：执行一次后自动删除，适合临时维护和单次实验
   - 周期性任务：可指定工作日，到期后自动计算下一周期，适合每日定时关机/唤醒
 - **任务管理**：查看所有已创建任务，包括执行时间、状态（待执行/执行中/已过期）及实时倒计时，支持删除或推迟执行。
 - **到期预警**：任务距离执行时间不足 10 分钟时，页面顶部弹出倒计时警告卡片。
-![重启预警](imgs/reboot-warning.png)
+![重启预警](imgs/zh/reboot-warning.png)
 
 ---
 

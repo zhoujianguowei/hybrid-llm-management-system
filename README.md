@@ -12,7 +12,7 @@
 
 ![Demo](imgs/demo.gif)
 
-> 📺 **Full demo video** (5:25, 720p, ~6.6MB): [demo-preview.mp4](demo-preview.mp4)
+> 📺 Demo animation (GIF, about 22s, 960×540, ~0.4MB).
 
 **📖 Table of Contents**
 
